@@ -1,5 +1,5 @@
 use crate::hot::HostState;
-use crate::{App, El, ElData, Handler, Theme, Ui, Value, Window, ffi};
+use crate::{App, Backdrop, El, ElData, Handler, Theme, Ui, Value, Window, ffi};
 use core::cell::{Cell, RefCell};
 use core::ffi::c_void;
 use core::ptr::null_mut;
@@ -467,7 +467,12 @@ pub(crate) fn app_cfg(window: &Window<'_>, title: &[u16]) -> sys::FluxAppCfg {
             Theme::Light => sys::FLUX_THEME_LIGHT,
             Theme::Dark => sys::FLUX_THEME_DARK,
         },
-        backdrop: sys::FLUX_BACKDROP_MICA,
+        backdrop: match window.backdrop {
+            Backdrop::None => sys::FLUX_BACKDROP_NONE,
+            Backdrop::Mica => sys::FLUX_BACKDROP_MICA,
+            Backdrop::MicaAlt => sys::FLUX_BACKDROP_MICA_ALT,
+            Backdrop::Acrylic => sys::FLUX_BACKDROP_ACRYLIC,
+        },
         on_start: None,
         on_stop: None,
         user: null_mut(),
