@@ -11,8 +11,8 @@ categories.workspace = true
 include = ["src/**", "examples/**", "build.rs", "LICENSE"]
 
 [dependencies]
-oxent-sys = { path = "../oxent-sys", version = "=0.4.0" }
-oxent-macros = { path = "../oxent-macros", version = "=0.4.0" }
+oxent-sys = { path = "../oxent-sys", version = "=0.4.1" }
+oxent-macros = { path = "../oxent-macros", version = "=0.4.1" }
 
 [[example]]
 name = "hot_view"
