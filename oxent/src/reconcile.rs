@@ -1,12 +1,43 @@
 use crate::hot::HostState;
-use crate::{App, Backdrop, El, ElData, Handler, Theme, Ui, Value, Window, ffi};
+use crate::ui::{self, Arena, Buffers, Erased, ItemFn, Lift, Model, Val, walk};
+use crate::{App, Backdrop, Theme, Ui, Value, Window, ffi};
+use core::any::Any;
 use core::cell::{Cell, RefCell};
-use core::ffi::c_void;
+use core::ffi::{c_char, c_void};
 use core::ptr::null_mut;
 use oxent_sys as sys;
 use std::collections::{HashMap, VecDeque};
+use std::ffi::CString;
+use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::{LazyLock, Mutex};
 
 const ZERO_STAMP: sys::XtkChangeStamp = sys::XtkChangeStamp { source: 0, revision: 0 };
+
+static REGIONS: LazyLock<Mutex<HashMap<u64, u64>>> = LazyLock::new(Default::default);
+static INVALID: AtomicBool = AtomicBool::new(false);
+static APP: AtomicPtr<sys::FluxApp> = AtomicPtr::new(null_mut());
+
+pub(crate) fn live_app() -> *mut sys::FluxApp {
+    APP.load(Ordering::Acquire)
+}
+
+unsafe extern "C" fn redraw(ctx: *mut c_void) {
+    unsafe { sys::flux_app_redraw(ctx as *mut sys::FluxApp) };
+}
+
+pub fn invalidate<K: core::hash::Hash>(key: K) -> bool {
+    if let Ok(mut regions) = REGIONS.lock() {
+        *regions.entry(ui::hash(key)).or_insert(0) += 1;
+    }
+    INVALID.store(true, Ordering::Release);
+    let app = APP.load(Ordering::Acquire);
+    !app.is_null() && unsafe { sys::flux_app_invoke(app, Some(redraw), app as *mut c_void) }
+}
+
+fn region_rev(key: u64) -> u64 {
+    REGIONS.lock().map(|m| m.get(&key).copied().unwrap_or(0)).unwrap_or(0)
+}
 
 struct Shared<A: App> {
     queue: RefCell<VecDeque<A::Msg>>,
@@ -23,13 +54,23 @@ impl<A: App> Shared<A> {
     }
 }
 
-#[repr(C)]
 struct NodeState<A: App> {
-    shared: *const Shared<A>,
-    handlers: RefCell<Vec<(u32, Handler<A::Msg>)>>,
+    shared: Cell<*const Shared<A>>,
+    handlers: RefCell<Vec<(u32, Erased)>>,
     window: Cell<Option<(i32, i32, i32)>>,
     echo: Cell<sys::XtkChangeStamp>,
     user_events: Cell<u32>,
+    stale: Cell<bool>,
+    owner: Option<Weak<NodeState<A>>>,
+}
+
+fn mark_stale<A: App>(state: &NodeState<A>) {
+    state.stale.set(true);
+    let mut owner = state.owner.as_ref().and_then(Weak::upgrade);
+    while let Some(s) = owner {
+        s.stale.set(true);
+        owner = s.owner.as_ref().and_then(Weak::upgrade);
+    }
 }
 
 enum Sub {
@@ -37,16 +78,18 @@ enum Sub {
     Live(sys::XtkSubId),
 }
 
-#[repr(C)]
 struct Node<A: App> {
     ctrl: sys::XtkCtrl,
     local: Option<sys::XtkLocalId>,
     ty: u32,
     key: Option<u64>,
     props: Vec<(u32, Value)>,
-    state: Box<NodeState<A>>,
+    state: Rc<NodeState<A>>,
     subs: Vec<(u32, Sub)>,
     kids: Vec<Node<A>>,
+    memo: Option<(u64, u64)>,
+    model: Option<Model>,
+    focus: Option<u64>,
 }
 
 impl<A: App> Node<A> {
@@ -61,10 +104,11 @@ impl<A: App> Node<A> {
 unsafe extern "C" fn trampoline<A: App>(arg: *mut c_void, event: *const sys::XtkEvent) -> u32 {
     let state = unsafe { &*(arg as *const NodeState<A>) };
     let event = unsafe { &*event };
-    let shared = unsafe { &*state.shared };
+    let shared = unsafe { &*state.shared.get() };
     if event.id == sys::XTK_EVENT_REALIZE {
         let w = unsafe { event.payload.u.window };
         state.window.set(Some((w.first, w.last, w.lanes)));
+        mark_stale(state);
         shared.dirty.set(true);
         shared.wake();
         return sys::XTK_EVENT_HANDLED;
@@ -75,28 +119,49 @@ unsafe extern "C" fn trampoline<A: App>(arg: *mut c_void, event: *const sys::Xtk
     if event.cause == sys::XTK_EVENT_CAUSE_USER && event.id < 32 {
         state.user_events.set(state.user_events.get() | 1 << event.id);
     }
-    let Ok(handlers) = state.handlers.try_borrow() else { return sys::XTK_EVENT_CONTINUE };
-    let Some((_, handler)) = handlers.iter().find(|(id, _)| *id == event.id) else { return sys::XTK_EVENT_CONTINUE };
-    let msg = unsafe { ffi::msg(handler, &event.payload) };
-    drop(handlers);
-    shared.queue.borrow_mut().push_back(msg);
+    let handler = match state.handlers.try_borrow() {
+        Ok(hs) => hs.iter().find(|(id, _)| *id == event.id).map(|(_, h)| h.clone()),
+        Err(_) => None,
+    };
+    let Some(handler) = handler else { return sys::XTK_EVENT_CONTINUE };
+    let Ok(msg) = handler(&event.payload).downcast::<A::Msg>() else { return sys::XTK_EVENT_CONTINUE };
+    shared.queue.borrow_mut().push_back(*msg);
     shared.wake();
     sys::XTK_EVENT_HANDLED
 }
 
-struct Recon<'r, 'ui, A: App> {
-    ui: &'ui Ui<'ui, A>,
+struct Recon<'r, 'a, 'ui, A: App> {
+    arena: &'a Arena<'ui>,
     txn: &'r mut sys::XtkTxn,
     shared: *const Shared<A>,
     graveyard: Vec<Node<A>>,
     resub: bool,
+    owner: Option<Weak<NodeState<A>>>,
+    focus: Option<sys::XtkNodeRef>,
+    pool: Vec<Vec<u32>>,
+    patches: Vec<sys::XtkPropPatch>,
 }
 
-fn prop_f32(props: &[(u32, Value)], id: u32, fallback: f32) -> f32 {
-    match props.iter().find(|(p, _)| *p == id) {
-        Some((_, Value::F32(v))) if *v > 0.0 => *v,
+fn prop_f32(buf: &Buffers, el: u32, id: u32, fallback: f32) -> f32 {
+    match walk(&buf.props, buf.els[el as usize].props).find(|(p, _)| *p == id) {
+        Some((_, Val::F32(v))) if *v > 0.0 => *v,
         _ => fallback,
     }
+}
+
+fn group_row(counts: &[i32], row: i32) -> (i32, i32) {
+    let (mut row, mut item) = (row, 0);
+    for (g, size) in counts.iter().enumerate() {
+        if row == 0 {
+            return (g as i32, -1);
+        }
+        if row <= *size {
+            return (g as i32, item + row - 1);
+        }
+        row -= 1 + size;
+        item += size;
+    }
+    (-1, row + item)
 }
 
 fn clamp_window(first: i32, last: i32, lanes: i32, count: i32) -> (i32, i32) {
@@ -109,42 +174,201 @@ fn clamp_window(first: i32, last: i32, lanes: i32, count: i32) -> (i32, i32) {
     (first - first % lanes.max(1), last)
 }
 
-impl<'r, 'ui, A: App> Recon<'r, 'ui, A> {
-    fn take(&self, id: usize) -> ElData<A> {
-        let mut els = self.ui.els.borrow_mut();
-        let d = &mut els[id];
-        ElData {
-            ty: d.ty,
-            key: d.key,
-            props: core::mem::take(&mut d.props),
-            handlers: core::mem::take(&mut d.handlers),
-            kids: core::mem::take(&mut d.kids),
-            items: d.items.take(),
+fn with_cstrs<R>(items: &[Option<&str>], f: impl FnOnce(&[*const c_char]) -> R) -> R {
+    let owned: Vec<Option<CString>> =
+        items.iter().map(|s| s.map(|s| CString::new(s.replace('\0', "")).unwrap_or_default())).collect();
+    let ptrs: Vec<*const c_char> = owned.iter().map(|c| c.as_ref().map_or(core::ptr::null(), |c| c.as_ptr())).collect();
+    f(&ptrs)
+}
+
+unsafe fn apply_model(txn: &mut sys::XtkTxn, target: sys::XtkNodeRef, model: &Model) -> bool {
+    match model {
+        Model::Strings(xs) => {
+            let items: Vec<Option<&str>> = xs.iter().map(|s| Some(s.as_str())).collect();
+            with_cstrs(&items, |p| unsafe { sys::xtk_txn_setitems(txn, target, p.as_ptr(), p.len() as i32) })
+        }
+        Model::Tabs(xs) => {
+            let icons: Vec<Option<&str>> = xs.iter().map(|(i, _)| i.as_deref()).collect();
+            let labels: Vec<Option<&str>> = xs.iter().map(|(_, l)| Some(l.as_str())).collect();
+            with_cstrs(&icons, |i| {
+                with_cstrs(&labels, |l| {
+                    let tabs: Vec<sys::XtkTabDesc> =
+                        i.iter().zip(l).map(|(&icon, &label)| sys::XtkTabDesc { icon, label }).collect();
+                    unsafe { sys::xtk_txn_settabs(txn, target, tabs.as_ptr(), tabs.len() as i32) }
+                })
+            })
+        }
+        Model::Selector(xs) => {
+            let icons: Vec<Option<&str>> = xs.iter().map(|(i, _, _)| i.as_deref()).collect();
+            let texts: Vec<Option<&str>> = xs.iter().map(|(_, t, _)| Some(t.as_str())).collect();
+            with_cstrs(&icons, |i| {
+                with_cstrs(&texts, |t| {
+                    let items: Vec<sys::XtkSelectorItem> = xs
+                        .iter()
+                        .enumerate()
+                        .map(|(n, (_, _, d))| sys::XtkSelectorItem { text: t[n], icon: i[n], disabled: *d })
+                        .collect();
+                    unsafe { sys::xtk_txn_setselitems(txn, target, items.as_ptr(), items.len() as i32) }
+                })
+            })
+        }
+        Model::Nav(xs, titlebar, title) => unsafe { apply_nav(txn, target, xs, *titlebar, title.as_deref()) },
+        Model::Tree(roots) => {
+            let mut keep = Keep::default();
+            let descs = tree_descs(roots, &mut keep);
+            let mut desc: sys::XtkTreeDesc = unsafe { core::mem::zeroed() };
+            desc.roots = descs.as_ptr();
+            desc.nroot = descs.len() as i32;
+            unsafe { sys::xtk_txn_settree(txn, target, &desc) }
         }
     }
+}
 
-    fn realize(&self, data: &mut ElData<A>, window: Option<(i32, i32, i32)>) {
-        let Some((count, item)) = data.items else { return };
-        let count = count.min(i32::MAX as usize) as i32;
+#[derive(Default)]
+struct Keep {
+    text: Vec<CString>,
+    nodes: Vec<Box<[sys::XtkTreeNodeDesc]>>,
+}
+
+fn keep_text(keep: &mut Keep, s: &str) -> *const c_char {
+    let owned = CString::new(s.replace('\0', "")).unwrap_or_default();
+    let ptr = owned.as_ptr();
+    keep.text.push(owned);
+    ptr
+}
+
+fn tree_descs(nodes: &[crate::TreeNode], keep: &mut Keep) -> Box<[sys::XtkTreeNodeDesc]> {
+    let descs: Vec<sys::XtkTreeNodeDesc> = nodes
+        .iter()
+        .map(|node| {
+            let kids = tree_descs(&node.children, keep);
+            let mut desc: sys::XtkTreeNodeDesc = unsafe { core::mem::zeroed() };
+            desc.text = keep_text(keep, &node.text);
+            desc.icon = node.icon.as_deref().map_or(core::ptr::null(), |i| keep_text(keep, i));
+            desc.expanded = node.expanded;
+            desc.disabled = node.disabled;
+            desc.checked = node.checked;
+            desc.child_count = kids.len() as i32;
+            desc.children = if kids.is_empty() { core::ptr::null() } else { kids.as_ptr() };
+            keep.nodes.push(kids);
+            desc
+        })
+        .collect();
+    descs.into_boxed_slice()
+}
+
+unsafe fn apply_nav(
+    txn: &mut sys::XtkTxn,
+    target: sys::XtkNodeRef,
+    xs: &[(u32, Option<String>, Option<String>)],
+    titlebar: u8,
+    title: Option<&str>,
+) -> bool {
+    let icons: Vec<Option<&str>> = xs.iter().map(|(_, i, _)| i.as_deref()).collect();
+    let labels: Vec<Option<&str>> = xs.iter().map(|(_, _, l)| l.as_deref()).collect();
+    with_cstrs(&icons, |i| {
+        with_cstrs(&labels, |l| {
+            with_cstrs(&[title], |t| {
+                let items: Vec<sys::XtkNavItemDesc> = xs
+                    .iter()
+                    .enumerate()
+                    .map(|(n, (kind, _, _))| sys::XtkNavItemDesc { kind: *kind as _, icon: i[n], label: l[n] })
+                    .collect();
+                let mut desc: sys::XtkNavDesc = unsafe { core::mem::zeroed() };
+                desc.items = items.as_ptr();
+                desc.nitem = items.len() as i32;
+                desc.window_title_bar = titlebar;
+                desc.app_title = t[0];
+                unsafe { sys::xtk_txn_setnav(txn, target, &desc) }
+            })
+        })
+    })
+}
+
+impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
+    fn ty(&self, id: u32) -> u32 {
+        self.arena.with(id, |d| d.ty)
+    }
+
+    fn kid_ids(&mut self, id: u32) -> Vec<u32> {
+        let mut ids = self.pool.pop().unwrap_or_default();
+        let buf = self.arena.buf.borrow();
+        ids.extend(walk(&buf.kids, buf.els[id as usize].kids).copied());
+        ids
+    }
+
+    fn realize_item(&mut self, id: u32, item: &ItemFn<'ui>, row_index: i32, item_index: i32, span: usize) {
+        let row = self.arena.push(sys::XTK_CTRL_LISTITEM);
+        self.arena.with(row, |d| d.key = Some((row_index as usize % span) as u64));
+        let kid = item(item_index as usize);
+        self.arena.kid(row, kid);
+        self.arena.kid(id, row);
+    }
+
+    fn realize_header(&mut self, id: u32, header: &ItemFn<'ui>, group: usize) {
+        unsafe { sys::flux_controls_use(&raw const sys::flux_ctrl_groupheader) };
+        let head = self.arena.push(sys::XTK_CTRL_GROUPHEADER);
+        self.arena.with(head, |d| d.key = Some((1u64 << 62) | group as u64));
+        let kid = header(group);
+        self.arena.kid(head, kid);
+        self.arena.kid(id, head);
+    }
+
+    fn realize(&mut self, id: u32, window: Option<(i32, i32, i32)>) {
+        let Some((count, idx)) = self.arena.with(id, |d| d.items) else { return };
+        let groups = self.arena.with(id, |d| d.groups.clone());
+        let items = count.min(i32::MAX as usize) as i32;
+        let total = groups.as_ref().map_or(items, |(counts, _)| counts.iter().sum());
+        let count = groups.as_ref().map_or(items, |(counts, _)| total + counts.len() as i32);
+        if groups.is_some() {
+            self.arena.set(id, sys::XTK_PROP_ITEM_COUNT, Val::I32(total));
+        }
         let (first, last, lanes) = window.unwrap_or_else(|| {
-            let rows = (prop_f32(&data.props, sys::XTK_PROP_HEIGHT, 600.0)
-                / prop_f32(&data.props, sys::XTK_PROP_ITEM_HEIGHT, 40.0))
+            let buf = self.arena.buf.borrow();
+            let rows = (prop_f32(&buf, id, sys::XTK_PROP_HEIGHT, 600.0)
+                / prop_f32(&buf, id, sys::XTK_PROP_ITEM_HEIGHT, 40.0))
             .ceil() as i32;
             (0, rows + 3, 1)
         });
-        let (first, last) = clamp_window(first, last, lanes, count);
-        upsert(&mut data.props, sys::XTK_PROP_REALIZED_FIRST, Value::I32(first.max(0)));
+        let (first, last) = clamp_window(first, last, if groups.is_some() { 1 } else { lanes }, count);
+        self.arena.set(id, sys::XTK_PROP_REALIZED_FIRST, Val::I32(first.max(0)));
+        let item = self.arena.item_fn(idx);
         let span = (last - first + 1).max(1) as usize;
+        unsafe { sys::flux_controls_use(&raw const sys::flux_ctrl_listitem) };
+        let Some((counts, header_idx)) = groups else {
+            for i in first.max(0)..=last {
+                self.realize_item(id, &item, i, i, span);
+            }
+            return;
+        };
+        let header = self.arena.item_fn(header_idx);
+        let (group, at) = group_row(&counts, first.max(0));
+        if at >= 0 {
+            self.realize_header(id, &header, group as usize);
+        }
         for i in first.max(0)..=last {
-            let row = self.ui.el(sys::XTK_CTRL_LISTITEM, &raw const sys::flux_ctrl_listitem);
-            row.key((i as usize % span) as u64);
-            row.child(item(self.ui, i as usize));
-            data.kids.push(row.id);
+            let (group, at) = group_row(&counts, i);
+            if at < 0 {
+                self.realize_header(id, &header, group as usize);
+            } else {
+                self.realize_item(id, &item, i, at, span);
+            }
         }
     }
 
-    fn subscribe(&mut self, target: sys::XtkNodeRef, event: u32, state: &NodeState<A>) -> Sub {
-        let arg = state as *const NodeState<A> as *mut c_void;
+    fn hooks(&self, id: u32) -> (Vec<(u32, Erased)>, Vec<u32>) {
+        let buf = self.arena.buf.borrow();
+        let d = &buf.els[id as usize];
+        let hooks: Vec<(u32, Erased)> = walk(&buf.hooks, d.hooks).cloned().collect();
+        let mut wanted: Vec<u32> = hooks.iter().map(|(e, _)| *e).collect();
+        if d.items.is_some() {
+            wanted.push(sys::XTK_EVENT_REALIZE);
+        }
+        (hooks, wanted)
+    }
+
+    fn subscribe(&mut self, target: sys::XtkNodeRef, event: u32, state: &Rc<NodeState<A>>) -> Sub {
+        let arg = Rc::as_ptr(state) as *mut c_void;
         let token = unsafe {
             sys::xtk_txn_on(self.txn, target, event, sys::XTK_EVENT_PHASE_MASK_TARGET, Some(trampoline::<A>), arg)
         };
@@ -152,36 +376,71 @@ impl<'r, 'ui, A: App> Recon<'r, 'ui, A> {
         Sub::Pending(token)
     }
 
-    fn wanted(data: &ElData<A>) -> Vec<u32> {
-        let mut events: Vec<u32> = data.handlers.iter().map(|(e, _)| *e).collect();
-        if data.items.is_some() {
-            events.push(sys::XTK_EVENT_REALIZE);
+    fn insert(
+        &mut self,
+        id: u32,
+        ty: u32,
+        parent: sys::XtkNodeRef,
+        before: sys::XtkNodeRef,
+    ) -> (u32, Vec<(u32, Value)>) {
+        let arena = self.arena;
+        let buf = arena.buf.borrow();
+        let props = buf.els[id as usize].props;
+        self.patches.clear();
+        let mut owned = Vec::new();
+        for (pid, v) in walk(&buf.props, props) {
+            self.patches.push(sys::XtkPropPatch { id: *pid, value: ffi::val(*v, &buf), change: ZERO_STAMP });
+            owned.push((*pid, ffi::owned(*v, &buf)));
         }
-        events
+        let local = unsafe {
+            sys::xtk_txn_create(self.txn, ty, parent, before, self.patches.as_ptr(), self.patches.len() as u32)
+        };
+        assert_ne!(local, u32::MAX, "create control type {ty}");
+        (local, owned)
     }
 
-    fn create(&mut self, id: usize, parent: sys::XtkNodeRef, before: sys::XtkNodeRef) -> Node<A> {
-        let mut data = self.take(id);
-        self.realize(&mut data, None);
-        let patches: Vec<sys::XtkPropPatch> = data
-            .props
-            .iter()
-            .map(|(id, v)| sys::XtkPropPatch { id: *id, value: ffi::value(v), change: ZERO_STAMP })
-            .collect();
-        let local =
-            unsafe { sys::xtk_txn_create(self.txn, data.ty, parent, before, patches.as_ptr(), patches.len() as u32) };
-        assert_ne!(local, u32::MAX, "create control type {}", data.ty);
-        let wanted = Self::wanted(&data);
-        let state = Box::new(NodeState {
-            shared: self.shared,
-            handlers: RefCell::new(core::mem::take(&mut data.handlers)),
+    fn create(
+        &mut self,
+        id: u32,
+        parent: sys::XtkNodeRef,
+        before: sys::XtkNodeRef,
+        memo: Option<(u64, u64)>,
+    ) -> Node<A> {
+        self.realize(id, None);
+        let (ty, key, focus, model) = self.arena.with(id, |d| (d.ty, d.key, d.focus, d.model.take().map(|m| *m)));
+        let (local, props) = self.insert(id, ty, parent, before);
+        let me = ffi::local(local);
+        if let Some(m) = &model {
+            assert!(unsafe { apply_model(self.txn, me, m) }, "set items on control type {ty}");
+        }
+        if focus.is_some() {
+            self.focus = Some(me);
+        }
+        let (hooks, wanted) = self.hooks(id);
+        let state = Rc::new(NodeState {
+            shared: Cell::new(self.shared),
+            handlers: RefCell::new(hooks),
             window: Cell::new(None),
             echo: Cell::new(ZERO_STAMP),
             user_events: Cell::new(0),
+            stale: Cell::new(false),
+            owner: self.owner.clone(),
         });
-        let subs = wanted.into_iter().map(|e| (e, self.subscribe(ffi::local(local), e, &state))).collect();
-        let kids = data.kids.iter().map(|&k| self.create(k, ffi::local(local), ffi::none())).collect();
-        Node { ctrl: 0, local: Some(local), ty: data.ty, key: data.key, props: data.props, state, subs, kids }
+        let subs = wanted.into_iter().map(|e| (e, self.subscribe(me, e, &state))).collect();
+        let saved = self.owner.clone();
+        if memo.is_some() {
+            self.owner = Some(Rc::downgrade(&state));
+        }
+        let ids = self.kid_ids(id);
+        let kids = ids.iter().map(|&k| self.place(None, k, me, ffi::none()).0).collect();
+        self.recycle(ids);
+        self.owner = saved;
+        Node { ctrl: 0, local: Some(local), ty, key, props, state, subs, kids, memo, model, focus }
+    }
+
+    fn recycle(&mut self, mut ids: Vec<u32>) {
+        ids.clear();
+        self.pool.push(ids);
     }
 
     fn forced(node: &Node<A>) -> Vec<u32> {
@@ -198,25 +457,47 @@ impl<'r, 'ui, A: App> Recon<'r, 'ui, A> {
         ids
     }
 
-    fn diff_props(&mut self, node: &Node<A>, next: &[(u32, Value)]) {
+    fn diff_props(&mut self, node: &Node<A>, id: u32) -> bool {
         let echo = node.state.echo.get();
         let forced = Self::forced(node);
-        for (id, v) in next {
-            let unchanged = node.props.iter().any(|(p, old)| p == id && old.same(v));
-            if unchanged && !forced.contains(id) {
+        let arena = self.arena;
+        let buf = arena.buf.borrow();
+        let props = buf.els[id as usize].props;
+        let mut changed = false;
+        let mut count = 0;
+        for (pid, v) in walk(&buf.props, props) {
+            count += 1;
+            let same = node.props.iter().find(|(p, _)| p == pid).is_some_and(|(_, old)| ffi::same(old, *v, &buf));
+            changed |= !same;
+            if same && !forced.contains(pid) {
                 continue;
             }
-            self.set(node.ctrl, *id, v, echo);
+            self.set(node.ctrl, *pid, ffi::val(*v, &buf), echo);
         }
-        for (id, old) in &node.props {
-            if next.iter().all(|(p, _)| p != id) {
-                self.set(node.ctrl, *id, &old.reset(*id), ZERO_STAMP);
+        for (pid, old) in &node.props {
+            if walk(&buf.props, props).all(|(p, _)| p != pid) {
+                self.set(node.ctrl, *pid, ffi::value(&old.reset(*pid)), ZERO_STAMP);
+                changed = true;
             }
         }
+        changed || count != node.props.len()
     }
 
-    fn set(&mut self, ctrl: sys::XtkCtrl, id: u32, v: &Value, stamp: sys::XtkChangeStamp) {
-        let ok = unsafe { sys::xtk_txn_set(self.txn, ffi::existing(ctrl), id, ffi::value(v), stamp) };
+    fn store_props(&self, old: &mut [(u32, Value)], id: u32) -> Vec<(u32, Value)> {
+        let buf = self.arena.buf.borrow();
+        let mut next = Vec::new();
+        for (pid, v) in walk(&buf.props, buf.els[id as usize].props) {
+            let reused = old
+                .iter_mut()
+                .find(|(p, o)| p == pid && ffi::same(o, *v, &buf))
+                .map(|(_, o)| core::mem::replace(o, Value::Bool(false)));
+            next.push((*pid, reused.unwrap_or_else(|| ffi::owned(*v, &buf))));
+        }
+        next
+    }
+
+    fn set(&mut self, ctrl: sys::XtkCtrl, id: u32, v: sys::XtkValue, stamp: sys::XtkChangeStamp) {
+        let ok = unsafe { sys::xtk_txn_set(self.txn, ffi::existing(ctrl), id, v, stamp) };
         assert!(ok, "set property {id}");
     }
 
@@ -238,72 +519,185 @@ impl<'r, 'ui, A: App> Recon<'r, 'ui, A> {
         }
     }
 
-    fn update(&mut self, mut node: Node<A>, id: usize) -> Node<A> {
-        let mut data = self.take(id);
-        self.realize(&mut data, node.state.window.get());
-        self.diff_props(&node, &data.props);
-        let wanted = Self::wanted(&data);
-        node.state.handlers.replace(core::mem::take(&mut data.handlers));
+    fn diff_model(&mut self, node: &mut Node<A>, id: u32) {
+        let model = self.arena.with(id, |d| d.model.take().map(|m| *m));
+        if model == node.model {
+            return;
+        }
+        let next = model.clone().or_else(|| node.model.as_ref().map(Model::empty));
+        if let Some(m) = &next {
+            assert!(
+                unsafe { apply_model(self.txn, ffi::existing(node.ctrl), m) },
+                "set items on control type {}",
+                node.ty
+            );
+        }
+        node.model = model;
+    }
+
+    fn update(&mut self, mut node: Node<A>, id: u32, memo: Option<(u64, u64)>) -> Node<A> {
+        self.realize(id, node.state.window.get());
+        if memo.is_some() {
+            node.state.stale.set(false);
+        }
+        if self.diff_props(&node, id) {
+            node.props = self.store_props(&mut node.props, id);
+        }
+        self.diff_model(&mut node, id);
+        let (key, focus) = self.arena.with(id, |d| (d.key, d.focus));
+        if focus.is_some() && focus != node.focus {
+            self.focus = Some(ffi::existing(node.ctrl));
+        }
+        let (hooks, wanted) = self.hooks(id);
+        node.state.handlers.replace(hooks);
         self.diff_subs(&mut node, wanted);
+        let saved = self.owner.clone();
+        if memo.is_some() {
+            self.owner = Some(Rc::downgrade(&node.state));
+        }
+        let ids = self.kid_ids(id);
         let old = core::mem::take(&mut node.kids);
-        node.kids = self.kids(old, &data.kids, ffi::existing(node.ctrl));
-        node.props = data.props;
-        node.key = data.key;
+        node.kids = self.kids(old, &ids, ffi::existing(node.ctrl));
+        self.recycle(ids);
+        self.owner = saved;
+        node.key = key;
+        node.focus = focus;
+        node.memo = memo;
         node
     }
 
-    fn matches(&self, old: &[Node<A>], new: &[usize]) -> Vec<Option<usize>> {
-        let els = self.ui.els.borrow();
-        let keyed: HashMap<(u64, u32), usize> =
-            old.iter().enumerate().filter_map(|(i, n)| n.key.map(|k| ((k, n.ty), i))).collect();
-        let mut unkeyed = old.iter().enumerate().filter(|(_, n)| n.key.is_none()).map(|(i, _)| i);
+    fn matches(&self, old: &[Node<A>], new: &[u32]) -> Vec<Option<usize>> {
+        let mut keyed: HashMap<(bool, u64, u32), usize> = HashMap::new();
+        for (i, n) in old.iter().enumerate() {
+            match (n.memo, n.key) {
+                (Some((k, _)), _) => keyed.insert((true, k, 0), i),
+                (None, Some(k)) => keyed.insert((false, k, n.ty), i),
+                _ => None,
+            };
+        }
+        let mut unkeyed = old.iter().enumerate().filter(|(_, n)| n.memo.is_none() && n.key.is_none()).map(|(i, _)| i);
+        let buf = self.arena.buf.borrow();
         new.iter()
             .map(|&id| {
-                let d = &els[id];
-                match d.key {
-                    Some(k) => keyed.get(&(k, d.ty)).copied(),
-                    None => unkeyed.next().filter(|&i| old[i].ty == d.ty),
+                let d = &buf.els[id as usize];
+                match (&d.memo, d.key) {
+                    (Some(m), _) => keyed.remove(&(true, m.key, 0)),
+                    (None, Some(k)) => keyed.remove(&(false, k, d.ty)),
+                    _ => unkeyed.next().filter(|&i| old[i].ty == d.ty),
                 }
             })
             .collect()
     }
 
-    fn kids(&mut self, old: Vec<Node<A>>, new: &[usize], parent: sys::XtkNodeRef) -> Vec<Node<A>> {
+    fn adopt(
+        &mut self,
+        prev: Option<Node<A>>,
+        id: u32,
+        parent: sys::XtkNodeRef,
+        before: sys::XtkNodeRef,
+        memo: Option<(u64, u64)>,
+    ) -> (Node<A>, bool, Option<Node<A>>) {
+        let ty = self.ty(id);
+        match prev {
+            Some(n) if n.ty == ty => (self.update(n, id, memo), true, None),
+            other => (self.create(id, parent, before, memo), false, other),
+        }
+    }
+
+    fn unwrap_memo(&self, mut id: u32) -> u32 {
+        while let Some(build) = self.arena.with(id, |d| d.memo.as_ref().map(|m| m.build)) {
+            match self.arena.take_memo(build) {
+                Some(f) => id = f(),
+                None => break,
+            }
+        }
+        id
+    }
+
+    fn place(
+        &mut self,
+        prev: Option<Node<A>>,
+        id: u32,
+        parent: sys::XtkNodeRef,
+        before: sys::XtkNodeRef,
+    ) -> (Node<A>, bool, Option<Node<A>>) {
+        let Some((key, rev)) = self.arena.with(id, |d| d.memo.as_ref().map(|m| (m.key, m.rev))) else {
+            return self.adopt(prev, id, parent, before, None);
+        };
+        let memo = Some((key, rev.unwrap_or_else(|| region_rev(key))));
+        if let Some(n) = prev {
+            if n.memo == memo && !n.state.stale.get() && !self.resub {
+                return (n, true, None);
+            }
+            let built = self.unwrap_memo(id);
+            return self.adopt(Some(n), built, parent, before, memo);
+        }
+        let built = self.unwrap_memo(id);
+        self.adopt(None, built, parent, before, memo)
+    }
+
+    fn kids(&mut self, old: Vec<Node<A>>, new: &[u32], parent: sys::XtkNodeRef) -> Vec<Node<A>> {
         let assign = self.matches(&old, new);
+        let stay = stays(&assign);
         let mut slots: Vec<Option<Node<A>>> = old.into_iter().map(Some).collect();
         let mut out = Vec::with_capacity(new.len());
         let mut next = ffi::none();
-        let mut min_after = usize::MAX;
         for (i, &id) in new.iter().enumerate().rev() {
-            let node = match assign[i].and_then(|oi| slots[oi].take().map(|n| (oi, n))) {
-                Some((oi, node)) => {
-                    let node = self.update(node, id);
-                    if oi < min_after {
-                        min_after = oi;
-                    } else {
-                        unsafe { sys::xtk_txn_move(self.txn, parent, node.target(), next) };
-                    }
-                    node
-                }
-                None => self.create(id, parent, next),
-            };
+            let prev = assign[i].and_then(|oi| slots[oi].take());
+            let (node, reused, leftover) = self.place(prev, id, parent, next);
+            if reused && !stay[i] {
+                unsafe { sys::xtk_txn_move(self.txn, parent, node.target(), next) };
+            }
+            if let Some(n) = leftover {
+                self.discard(n);
+            }
             next = node.target();
             out.push(node);
         }
         for node in slots.into_iter().flatten() {
-            unsafe { sys::xtk_txn_drop(self.txn, ffi::existing(node.ctrl)) };
-            self.graveyard.push(node);
+            self.discard(node);
         }
         out.reverse();
         out
     }
+
+    fn discard(&mut self, node: Node<A>) {
+        unsafe { sys::xtk_txn_drop(self.txn, ffi::existing(node.ctrl)) };
+        self.graveyard.push(node);
+    }
 }
 
-fn upsert(props: &mut Vec<(u32, Value)>, id: u32, value: Value) {
-    match props.iter_mut().find(|(p, _)| *p == id) {
-        Some(slot) => slot.1 = value,
-        None => props.push((id, value)),
+fn increasing(seq: &[usize]) -> Vec<bool> {
+    let mut tails: Vec<usize> = Vec::new();
+    let mut prev = vec![usize::MAX; seq.len()];
+    for (i, &v) in seq.iter().enumerate() {
+        let pos = tails.partition_point(|&t| seq[t] < v);
+        if pos > 0 {
+            prev[i] = tails[pos - 1];
+        }
+        if pos == tails.len() {
+            tails.push(i);
+        } else {
+            tails[pos] = i;
+        }
     }
+    let mut keep = vec![false; seq.len()];
+    let mut cur = tails.last().copied().unwrap_or(usize::MAX);
+    while cur != usize::MAX {
+        keep[cur] = true;
+        cur = prev[cur];
+    }
+    keep
+}
+
+fn stays(assign: &[Option<usize>]) -> Vec<bool> {
+    let matched: Vec<usize> = (0..assign.len()).filter(|&i| assign[i].is_some()).collect();
+    let seq: Vec<usize> = matched.iter().filter_map(|&i| assign[i]).collect();
+    let mut out = vec![false; assign.len()];
+    for (k, keep) in increasing(&seq).into_iter().enumerate() {
+        out[matched[k]] = keep;
+    }
+    out
 }
 
 fn resolve<A: App>(node: &mut Node<A>, result: &sys::XtkBatchResult) {
@@ -320,6 +714,10 @@ fn resolve<A: App>(node: &mut Node<A>, result: &sys::XtkBatchResult) {
     }
 }
 
+fn root_lift<M: 'static>() -> Lift<M> {
+    Rc::new(|m: M| Box::new(m) as Box<dyn Any>)
+}
+
 struct Runtime<A: App> {
     app: *mut A,
     shared: Box<Shared<A>>,
@@ -327,6 +725,7 @@ struct Runtime<A: App> {
     root: sys::XtkCtrl,
     tree: Option<Node<A>>,
     resub: bool,
+    buffers: Buffers,
 }
 
 impl<A: App> Runtime<A> {
@@ -340,39 +739,70 @@ impl<A: App> Runtime<A> {
         }
     }
 
+    fn focus_after(&self, target: Option<sys::XtkNodeRef>, result: &sys::XtkBatchResult) {
+        let Some(target) = target else { return };
+        let ctrl = unsafe {
+            if target.kind == sys::XTK_REF_LOCAL {
+                (*result.controls.add(target.u.local as usize)).control
+            } else {
+                target.u.existing
+            }
+        };
+        let app = self.shared.app.get();
+        if !app.is_null() {
+            unsafe { sys::flux_app_setfocus(app, ctrl) };
+        }
+    }
+
     fn frame(&mut self) {
         let drained = self.drain();
-        if !drained && !self.shared.dirty.replace(false) && self.tree.is_some() {
+        let invalid = INVALID.swap(false, Ordering::AcqRel);
+        let dirty = self.shared.dirty.replace(false);
+        if !drained && !dirty && !invalid && self.tree.is_some() {
             return;
         }
-        let Runtime { app, shared, scene, root, tree, resub } = self;
-        let app = unsafe { &**app };
-        let ui = Ui::new(app);
-        let top: El<'_, A> = app.view(&ui);
+        let arena = Arena::new(core::mem::take(&mut self.buffers));
+        let app = unsafe { &*self.app };
+        let top = app.view(&Ui::new(&arena, root_lift::<A::Msg>())).into().id;
         let mut txn = sys::XtkTxn { scene: null_mut(), batch: null_mut(), borrowed: false };
-        assert!(unsafe { sys::xtk_txn_begin(scene, &mut txn) }, "begin transaction");
-        let old = tree.take().map(|n| vec![n]).unwrap_or_default();
-        let (mut next, graveyard) = {
-            let mut recon = Recon { ui: &ui, txn: &mut txn, shared: &**shared, graveyard: Vec::new(), resub: *resub };
-            let next = recon.kids(old, &[top.id], ffi::existing(*root));
-            (next, recon.graveyard)
+        assert!(unsafe { sys::xtk_txn_begin(&mut self.scene, &mut txn) }, "begin transaction");
+        let old = self.tree.take().map(|n| vec![n]).unwrap_or_default();
+        let mut recon = Recon {
+            arena: &arena,
+            txn: &mut txn,
+            shared: &*self.shared,
+            graveyard: Vec::new(),
+            resub: self.resub,
+            owner: None,
+            focus: None,
+            pool: Vec::new(),
+            patches: Vec::new(),
         };
+        let mut next = recon.kids(old, &[top], ffi::existing(self.root));
+        let (graveyard, focus) = (core::mem::take(&mut recon.graveyard), recon.focus);
+        drop(recon);
         let mut diag = sys::XtkBatchDiag { error: 0, failed_op: 0, stage: 0 };
         let result = unsafe { sys::xtk_txn_commit(&mut txn, &mut diag) };
         assert!(!result.is_null(), "commit failed: stage {} error {} op {}", diag.stage, diag.error, diag.failed_op);
         let mut node = next.pop().expect("view produced a root");
         resolve(&mut node, unsafe { &*result });
+        self.focus_after(focus, unsafe { &*result });
         unsafe { sys::xtk_batchresult_destroy(result) };
-        *tree = Some(node);
-        *resub = false;
+        self.tree = Some(node);
+        self.resub = false;
         drop(graveyard);
+        let mut buffers = arena.into_buffers();
+        buffers.clear();
+        self.buffers = buffers;
     }
 
     fn new(app: *mut A, flux: *mut sys::FluxApp, host: *mut sys::XtkHost) -> Box<Self> {
         let shared =
             Box::new(Shared { queue: RefCell::new(VecDeque::new()), app: Cell::new(flux), dirty: Cell::new(true) });
         let scene = unsafe { sys::xtk_scene_fromhost(host) };
-        let mut rt = Box::new(Runtime { app, shared, scene, root: 0, tree: None, resub: false });
+        APP.store(flux, Ordering::Release);
+        let mut rt =
+            Box::new(Runtime { app, shared, scene, root: 0, tree: None, resub: false, buffers: Buffers::default() });
         rt.root = unsafe { sys::xtk_scene_root(&rt.scene) };
         rt
     }
@@ -398,7 +828,8 @@ impl<A: App> Runtime<A> {
 }
 
 fn adopt<A: App>(node: &mut Node<A>, shared: *const Shared<A>) {
-    node.state.shared = shared;
+    node.state.shared.set(shared);
+    node.state.stale.set(true);
     core::mem::forget(node.state.handlers.take());
     for kid in node.kids.iter_mut() {
         adopt(kid, shared);
@@ -407,8 +838,8 @@ fn adopt<A: App>(node: &mut Node<A>, shared: *const Shared<A>) {
 
 pub(crate) fn preflight<A: App>(app: &A) -> bool {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let ui = Ui::new(app);
-        let _ = app.view(&ui);
+        let arena = Arena::new(Buffers::default());
+        let _ = app.view(&Ui::new(&arena, root_lift::<A::Msg>())).into().id;
     }))
     .is_ok()
 }
@@ -502,6 +933,7 @@ pub(crate) fn run<A: App>(window: Window<'_>, app: A) -> i32 {
         code
     };
     rt.shared.app.set(null_mut());
+    APP.store(null_mut(), Ordering::Release);
     unsafe {
         sys::flux_host_destroy(host);
         sys::flux_app_destroy(flux);

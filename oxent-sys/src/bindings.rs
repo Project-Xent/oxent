@@ -764,6 +764,10 @@ pub type XtkSplitViewDisplayMode = ::core::ffi::c_uint;
 pub const XTK_SPLITVIEW_LEFT: XtkSplitViewPanePlacement = 0;
 pub const XTK_SPLITVIEW_RIGHT: XtkSplitViewPanePlacement = 1;
 pub type XtkSplitViewPanePlacement = ::core::ffi::c_uint;
+pub const XTK_TITLE_BAR_SLOT_LEFT_HEADER: XtkTitleBarSlot = 5;
+pub const XTK_TITLE_BAR_SLOT_CONTENT: XtkTitleBarSlot = 6;
+pub const XTK_TITLE_BAR_SLOT_RIGHT_HEADER: XtkTitleBarSlot = 7;
+pub type XtkTitleBarSlot = ::core::ffi::c_uint;
 pub const XTK_NAV_TRANSITION_ENTRANCE: XtkNavTransitionKind = 0;
 pub const XTK_NAV_TRANSITION_SLIDE_RIGHT: XtkNavTransitionKind = 1;
 pub const XTK_NAV_TRANSITION_SLIDE_LEFT: XtkNavTransitionKind = 2;
@@ -914,9 +918,8 @@ pub struct XtkEvent {
     pub change: XtkChangeStamp,
     pub payload: XtkEventPayload,
 }
-pub type XtkEventFn = ::core::option::Option<
-    unsafe extern "C" fn(arg: *mut ::core::ffi::c_void, event: *const XtkEvent) -> u32,
->;
+pub type XtkEventFn =
+    ::core::option::Option<unsafe extern "C" fn(arg: *mut ::core::ffi::c_void, event: *const XtkEvent) -> u32>;
 pub type XtkSubId = u64;
 pub type XtkLocalId = u32;
 pub type XtkSubRef = u32;
@@ -1126,10 +1129,7 @@ pub struct XtkBatchResult {
     pub subscription_count: u32,
 }
 unsafe extern "C" {
-    pub fn xtk_batchresult_create(
-        control_count: u32,
-        subscription_count: u32,
-    ) -> *mut XtkBatchResult;
+    pub fn xtk_batchresult_create(control_count: u32, subscription_count: u32) -> *mut XtkBatchResult;
 }
 unsafe extern "C" {
     pub fn xtk_batchresult_destroy(result: *mut XtkBatchResult);
@@ -1176,11 +1176,7 @@ pub struct XtkValueView__bindgen_ty_1__bindgen_ty_2 {
 pub struct XtkHostVtable {
     pub abi: u32,
     pub preflight: ::core::option::Option<
-        unsafe extern "C" fn(
-            host: *mut XtkHost,
-            batch: *mut XtkBatch,
-            diagnostic: *mut XtkBatchDiag,
-        ) -> XtkBatchError,
+        unsafe extern "C" fn(host: *mut XtkHost, batch: *mut XtkBatch, diagnostic: *mut XtkBatchDiag) -> XtkBatchError,
     >,
     pub prepare: ::core::option::Option<
         unsafe extern "C" fn(
@@ -1197,28 +1193,16 @@ pub struct XtkHostVtable {
             diagnostic: *mut XtkBatchDiag,
         ) -> *mut XtkBatchResult,
     >,
-    pub abort:
-        ::core::option::Option<unsafe extern "C" fn(host: *mut XtkHost, prepare: *mut XtkPrepare)>,
-    pub live: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> bool,
-    >,
+    pub abort: ::core::option::Option<unsafe extern "C" fn(host: *mut XtkHost, prepare: *mut XtkPrepare)>,
+    pub live: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> bool>,
     pub revision: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost) -> u64>,
     pub root: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost) -> XtkCtrl>,
-    pub type_: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrlId,
-    >,
-    pub parent: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl,
-    >,
-    pub first: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl,
-    >,
-    pub next: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl,
-    >,
-    pub desc: ::core::option::Option<
-        unsafe extern "C" fn(host: *const XtkHost, type_: XtkCtrlId) -> *const XtkCtrlDesc,
-    >,
+    pub type_: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrlId>,
+    pub parent: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl>,
+    pub first: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl>,
+    pub next: ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, control: XtkCtrl) -> XtkCtrl>,
+    pub desc:
+        ::core::option::Option<unsafe extern "C" fn(host: *const XtkHost, type_: XtkCtrlId) -> *const XtkCtrlDesc>,
     pub prop: ::core::option::Option<
         unsafe extern "C" fn(
             host: *const XtkHost,
@@ -1229,27 +1213,17 @@ pub struct XtkHostVtable {
         ) -> bool,
     >,
     pub res_valid: ::core::option::Option<
-        unsafe extern "C" fn(
-            host: *const XtkHost,
-            resource: XtkResource,
-            type_: XtkResourceTypeId,
-        ) -> bool,
+        unsafe extern "C" fn(host: *const XtkHost, resource: XtkResource, type_: XtkResourceTypeId) -> bool,
     >,
     #[doc = " Batch commit copies the id and does not call this."]
     pub res_retain: ::core::option::Option<
-        unsafe extern "C" fn(
-            host: *mut XtkHost,
-            resource: XtkResource,
-            type_: XtkResourceTypeId,
-        ) -> bool,
+        unsafe extern "C" fn(host: *mut XtkHost, resource: XtkResource, type_: XtkResourceTypeId) -> bool,
     >,
     #[doc = " Batch commit copies the id and does not call this."]
     pub res_release: ::core::option::Option<
         unsafe extern "C" fn(host: *mut XtkHost, resource: XtkResource, type_: XtkResourceTypeId),
     >,
-    pub dispatch: ::core::option::Option<
-        unsafe extern "C" fn(host: *mut XtkHost, event: *const XtkEvent) -> u32,
-    >,
+    pub dispatch: ::core::option::Option<unsafe extern "C" fn(host: *mut XtkHost, event: *const XtkEvent) -> u32>,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -1319,28 +1293,13 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_txn_insert(
-        txn: *mut XtkTxn,
-        parent: XtkNodeRef,
-        child: XtkNodeRef,
-        before: XtkNodeRef,
-    ) -> bool;
+    pub fn xtk_txn_insert(txn: *mut XtkTxn, parent: XtkNodeRef, child: XtkNodeRef, before: XtkNodeRef) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_txn_move(
-        txn: *mut XtkTxn,
-        parent: XtkNodeRef,
-        child: XtkNodeRef,
-        before: XtkNodeRef,
-    ) -> bool;
+    pub fn xtk_txn_move(txn: *mut XtkTxn, parent: XtkNodeRef, child: XtkNodeRef, before: XtkNodeRef) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_txn_reparent(
-        txn: *mut XtkTxn,
-        child: XtkNodeRef,
-        new_parent: XtkNodeRef,
-        before: XtkNodeRef,
-    ) -> bool;
+    pub fn xtk_txn_reparent(txn: *mut XtkTxn, child: XtkNodeRef, new_parent: XtkNodeRef, before: XtkNodeRef) -> bool;
 }
 unsafe extern "C" {
     pub fn xtk_txn_on(
@@ -1584,10 +1543,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_flush(
-        ch: *mut XtkChannel,
-        diagnostic: *mut XtkBatchDiag,
-    ) -> *mut XtkBatchResult;
+    pub fn xtk_channel_flush(ch: *mut XtkChannel, diagnostic: *mut XtkBatchDiag) -> *mut XtkBatchResult;
 }
 unsafe extern "C" {
     pub fn xtk_channel_commit(ch: *mut XtkChannel, diagnostic: *mut XtkBatchDiag) -> bool;
@@ -1617,11 +1573,7 @@ unsafe extern "C" {
     pub fn xtk_catalog_standard(id: XtkCtrlId) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_catalog_mirrors(
-        control: XtkCtrlId,
-        event: XtkEventId,
-        out: *mut XtkPropertyId,
-    ) -> u32;
+    pub fn xtk_catalog_mirrors(control: XtkCtrlId, event: XtkEventId, out: *mut XtkPropertyId) -> u32;
 }
 pub const FLUX_THEME_SYSTEM: FluxThemeMode = 0;
 pub const FLUX_THEME_LIGHT: FluxThemeMode = 1;
@@ -1645,12 +1597,8 @@ pub struct FluxAppCfg {
     pub height: ::core::ffi::c_int,
     pub theme: FluxThemeMode,
     pub backdrop: FluxBackdropType,
-    pub on_start: ::core::option::Option<
-        unsafe extern "C" fn(app: *mut FluxApp, user: *mut ::core::ffi::c_void),
-    >,
-    pub on_stop: ::core::option::Option<
-        unsafe extern "C" fn(app: *mut FluxApp, user: *mut ::core::ffi::c_void),
-    >,
+    pub on_start: ::core::option::Option<unsafe extern "C" fn(app: *mut FluxApp, user: *mut ::core::ffi::c_void)>,
+    pub on_stop: ::core::option::Option<unsafe extern "C" fn(app: *mut FluxApp, user: *mut ::core::ffi::c_void)>,
     pub user: *mut ::core::ffi::c_void,
 }
 unsafe extern "C" {
@@ -1672,6 +1620,10 @@ unsafe extern "C" {
         cb: ::core::option::Option<unsafe extern "C" fn(ctx: *mut ::core::ffi::c_void)>,
         ctx: *mut ::core::ffi::c_void,
     );
+}
+unsafe extern "C" {
+    #[doc = " Window thread only. Applied after the next layout; falls back to the first focusable descendant in tab order."]
+    pub fn flux_app_setfocus(app: *mut FluxApp, control: XtkCtrl) -> bool;
 }
 unsafe extern "C" {
     #[doc = " Borrows `ctx` until `fn` runs on the window thread."]

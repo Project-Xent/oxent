@@ -498,9 +498,15 @@ mod host {
     }
 
     fn session(flux: *mut sys::FluxApp, xhost: *mut sys::XtkHost, name: &str, dir: &str) -> i32 {
-        let module = wide(&format!("{name}_view.dll"));
-        let build =
-            wide(&format!("cargo build --profile {} --features hot --example {name}_view", env!("OXENT_PROFILE")));
+        unsafe { std::env::set_var("OXENT_HOT_EXAMPLE", name) };
+        let command = format!("cargo build --profile {} --features hot --example hot_view", env!("OXENT_PROFILE"));
+        let built = std::process::Command::new("cmd").args(["/C", &command]).current_dir(dir).status();
+        if !built.is_ok_and(|s| s.success()) {
+            super::say("[hot] building the view module failed\n");
+            return 1;
+        }
+        let module = wide("hot_view.dll");
+        let build = wide(&command);
         let dir = wide(dir);
         let cfg = HotCfg {
             module: module.as_ptr(),

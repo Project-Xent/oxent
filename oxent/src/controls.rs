@@ -1,7 +1,16 @@
 #![allow(clippy::unnecessary_cast)]
 
-use crate::{App, El, Handler, ScrollPos, Ui, Value};
+use crate::ui::{Model, Val, payload};
+use crate::{A11y, El, Kids, Num, ScrollPos, TreeNode, Ui, Value};
+use core::hash::Hash;
 use oxent_sys as sys;
+
+fn nav_parts(m: Option<Box<Model>>) -> (Vec<(u32, Option<String>, Option<String>)>, u8, Option<String>) {
+    match m.map(|b| *b) {
+        Some(Model::Nav(xs, b, t)) => (xs, b, t),
+        _ => (Vec::new(), 0, None),
+    }
+}
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -249,6 +258,14 @@ pub enum NavSlot {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NavTitleBar {
+    None = sys::XTK_NAV_TITLE_BAR_NONE as u32,
+    Compact = sys::XTK_NAV_TITLE_BAR_COMPACT as u32,
+    Tall = sys::XTK_NAV_TITLE_BAR_TALL as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NavTransitionKind {
     Entrance = sys::XTK_NAV_TRANSITION_ENTRANCE as u32,
     SlideRight = sys::XTK_NAV_TRANSITION_SLIDE_RIGHT as u32,
@@ -430,16588 +447,11850 @@ pub enum TickPlacement {
     None = sys::XTK_TICK_NONE as u32,
 }
 
-pub struct Container<'ui, A: App>(pub(crate) El<'ui, A>);
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TitleBarSlot {
+    LeftHeader = sys::XTK_TITLE_BAR_SLOT_LEFT_HEADER as u32,
+    Content = sys::XTK_TITLE_BAR_SLOT_CONTENT as u32,
+    RightHeader = sys::XTK_TITLE_BAR_SLOT_RIGHT_HEADER as u32,
+}
 
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn container(&'ui self) -> Container<'ui, A> {
-        Container(self.el(sys::XTK_CTRL_CONTAINER, &raw const sys::flux_ctrl_container))
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TreeSelMode {
+    Single = sys::XTK_TREE_SELECT_SINGLE as u32,
+    None = sys::XTK_TREE_SELECT_NONE as u32,
+    Multiple = sys::XTK_TREE_SELECT_MULTIPLE as u32,
+}
+
+impl A11y {
+    pub fn name(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_NAME, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn id(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_ID, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn help(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_HELP, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn desc(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn status(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn item(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn ctype(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn key(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn landmark(self, v: Landmark) -> Self {
+        self.with(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32))
+    }
+    pub fn landname(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn live(self, v: LiveSetting) -> Self {
+        self.with(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32))
+    }
+    pub fn heading(self, v: HeadingLevel) -> Self {
+        self.with(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32))
+    }
+    pub fn view(self, v: AccessView) -> Self {
+        self.with(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32))
+    }
+    pub fn required(self, v: bool) -> Self {
+        self.with(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v))
+    }
+    pub fn valid(self, v: bool) -> Self {
+        self.with(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v))
+    }
+    pub fn peripheral(self, v: bool) -> Self {
+        self.with(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v))
+    }
+    pub fn dialog(self, v: bool) -> Self {
+        self.with(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v))
+    }
+    pub fn pos(self, v: i32) -> Self {
+        self.with(sys::XTK_PROP_A11Y_POSITION, Value::I32(v))
+    }
+    pub fn size(self, v: i32) -> Self {
+        self.with(sys::XTK_PROP_A11Y_SIZE, Value::I32(v))
+    }
+    pub fn level(self, v: i32) -> Self {
+        self.with(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v))
+    }
+    pub fn culture(self, v: i32) -> Self {
+        self.with(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v))
+    }
+    pub fn label(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn described(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn flowsto(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn flowsfrom(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.as_ref().to_owned()))
+    }
+    pub fn controls(self, v: impl AsRef<str>) -> Self {
+        self.with(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.as_ref().to_owned()))
     }
 }
 
-impl<'ui, A: App> Container<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Container<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn container(&self) -> Container<'ui, M> {
+        let c = Container(self.el(sys::XTK_CTRL_CONTAINER, &raw const sys::flux_ctrl_container));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Container<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Container<'ui, A>> for El<'ui, A> {
-    fn from(b: Container<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Container<'ui, M>> for El<'ui, M> {
+    fn from(c: Container<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Text<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn text(&'ui self) -> Text<'ui, A> {
-        Text(self.el(sys::XTK_CTRL_TEXT, &raw const sys::flux_ctrl_text))
+impl<'ui, M: 'static> Kids<'ui, M> for Container<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Text<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Text<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn text(&self, text: impl AsRef<str>) -> Text<'ui, M> {
+        let c = Text(self.el(sys::XTK_CTRL_TEXT, &raw const sys::flux_ctrl_text));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Text<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn fontsize(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_SIZE, Value::F32(v));
+    pub fn fontsize(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_FONT_SIZE, Val::F32(v.f32()));
         self
     }
     pub fn fontweight(self, v: FontWeight) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_WEIGHT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FONT_WEIGHT, Val::Enum(v as u32));
         self
     }
     pub fn textalign(self, v: TextAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
         self
     }
     pub fn fg(self, v: u32) -> Self {
-        self.0.prop(sys::XTK_PROP_FOREGROUND, Value::Color(v));
+        self.0.prop(sys::XTK_PROP_FOREGROUND, Val::Color(v));
         self
     }
     pub fn maxlines(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_LINES, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MAX_LINES, Val::I32(v));
         self
     }
     pub fn trim(self, v: TextTrim) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT_TRIM, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_TEXT_TRIM, Val::Enum(v as u32));
         self
     }
     pub fn textwrap(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT_WRAP, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_TEXT_WRAP, Val::Bool(v));
         self
     }
     pub fn selectable(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTABLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTABLE, Val::Bool(v));
         self
     }
-    pub fn fontfamily(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_FAMILY, Value::Str(v.into()));
+    pub fn fontfamily(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_FONT_FAMILY, v.as_ref());
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Text<'ui, A>> for El<'ui, A> {
-    fn from(b: Text<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Text<'ui, M>> for El<'ui, M> {
+    fn from(c: Text<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Button<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn button(&'ui self) -> Button<'ui, A> {
-        Button(self.el(sys::XTK_CTRL_BUTTON, &raw const sys::flux_ctrl_button))
+impl<'ui, M: 'static> Kids<'ui, M> for Text<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Button<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Button<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn button(&self, text: impl AsRef<str>) -> Button<'ui, M> {
+        let c = Button(self.el(sys::XTK_CTRL_BUTTON, &raw const sys::flux_ctrl_button));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Button<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn style(self, v: ButtonStyle) -> Self {
-        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Button<'ui, A>> for El<'ui, A> {
-    fn from(b: Button<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Button<'ui, M>> for El<'ui, M> {
+    fn from(c: Button<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Toggle<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn toggle(&'ui self) -> Toggle<'ui, A> {
-        Toggle(self.el(sys::XTK_CTRL_TOGGLE, &raw const sys::flux_ctrl_toggle))
+impl<'ui, M: 'static> Kids<'ui, M> for Button<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Toggle<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Toggle<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn toggle(&self, text: impl AsRef<str>) -> Toggle<'ui, M> {
+        let c = Toggle(self.el(sys::XTK_CTRL_TOGGLE, &raw const sys::flux_ctrl_toggle));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Toggle<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Toggle<'ui, A>> for El<'ui, A> {
-    fn from(b: Toggle<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Toggle<'ui, M>> for El<'ui, M> {
+    fn from(c: Toggle<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Checkbox<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn checkbox(&'ui self) -> Checkbox<'ui, A> {
-        Checkbox(self.el(sys::XTK_CTRL_CHECKBOX, &raw const sys::flux_ctrl_checkbox))
+impl<'ui, M: 'static> Kids<'ui, M> for Toggle<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Checkbox<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Checkbox<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn checkbox(&self, text: impl AsRef<str>) -> Checkbox<'ui, M> {
+        let c = Checkbox(self.el(sys::XTK_CTRL_CHECKBOX, &raw const sys::flux_ctrl_checkbox));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Checkbox<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
     pub fn indeterminate(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_INDETERMINATE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_INDETERMINATE, Val::Bool(v));
         self
     }
     pub fn threestate(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_IS_THREE_STATE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_IS_THREE_STATE, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
-    pub fn on_state(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_I32, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_state(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_I32, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Checkbox<'ui, A>> for El<'ui, A> {
-    fn from(b: Checkbox<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Checkbox<'ui, M>> for El<'ui, M> {
+    fn from(c: Checkbox<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Radio<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn radio(&'ui self) -> Radio<'ui, A> {
-        Radio(self.el(sys::XTK_CTRL_RADIO, &raw const sys::flux_ctrl_radio))
+impl<'ui, M: 'static> Kids<'ui, M> for Checkbox<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Radio<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Radio<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn radio(&self, text: impl AsRef<str>) -> Radio<'ui, M> {
+        let c = Radio(self.el(sys::XTK_CTRL_RADIO, &raw const sys::flux_ctrl_radio));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Radio<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Radio<'ui, A>> for El<'ui, A> {
-    fn from(b: Radio<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Radio<'ui, M>> for El<'ui, M> {
+    fn from(c: Radio<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Switch<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn switch(&'ui self) -> Switch<'ui, A> {
-        Switch(self.el(sys::XTK_CTRL_SWITCH, &raw const sys::flux_ctrl_switch))
+impl<'ui, M: 'static> Kids<'ui, M> for Radio<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Switch<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Switch<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn toggleswitch(&self) -> Switch<'ui, M> {
+        let c = Switch(self.el(sys::XTK_CTRL_SWITCH, &raw const sys::flux_ctrl_switch));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Switch<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Switch<'ui, A>> for El<'ui, A> {
-    fn from(b: Switch<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Switch<'ui, M>> for El<'ui, M> {
+    fn from(c: Switch<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Slider<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn slider(&'ui self) -> Slider<'ui, A> {
-        Slider(self.el(sys::XTK_CTRL_SLIDER, &raw const sys::flux_ctrl_slider))
+impl<'ui, M: 'static> Kids<'ui, M> for Switch<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Slider<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Slider<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn slider(&self) -> Slider<'ui, M> {
+        let c = Slider(self.el(sys::XTK_CTRL_SLIDER, &raw const sys::flux_ctrl_slider));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Slider<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn min(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_F32, Value::F32(v));
+    pub fn min(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_F32, Val::F32(v.f32()));
         self
     }
-    pub fn max(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F32, Value::F32(v));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F32, Val::F32(v.f32()));
         self
     }
-    pub fn value(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F32, Value::F32(v));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F32, Val::F32(v.f32()));
         self
     }
-    pub fn step(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_STEP_F32, Value::F32(v));
+    pub fn step(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STEP_F32, Val::F32(v.f32()));
         self
     }
-    pub fn tick(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_TICK_FREQUENCY, Value::F32(v));
+    pub fn tick(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_TICK_FREQUENCY, Val::F32(v.f32()));
         self
     }
     pub fn tickplace(self, v: TickPlacement) -> Self {
-        self.0.prop(sys::XTK_PROP_TICK_PLACEMENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_TICK_PLACEMENT, Val::Enum(v as u32));
         self
     }
     pub fn snapsto(self, v: SliderSnap) -> Self {
-        self.0.prop(sys::XTK_PROP_SLIDER_SNAPS_TO, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SLIDER_SNAPS_TO, Val::Enum(v as u32));
         self
     }
-    pub fn smallchange(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SMALL_CHANGE, Value::F32(v));
+    pub fn smallchange(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SMALL_CHANGE, Val::F32(v.f32()));
         self
     }
-    pub fn largechange(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_LARGE_CHANGE, Value::F32(v));
+    pub fn largechange(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LARGE_CHANGE, Val::F32(v.f32()));
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn range(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_IS_RANGE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_IS_RANGE, Val::Bool(v));
         self
     }
-    pub fn rangestart(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_RANGE_START, Value::F32(v));
+    pub fn rangestart(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_RANGE_START, Val::F32(v.f32()));
         self
     }
-    pub fn rangeend(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_RANGE_END, Value::F32(v));
+    pub fn rangeend(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_RANGE_END, Val::F32(v.f32()));
         self
     }
-    pub fn on_change(self, f: fn(f32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_F32, Handler::F32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_range(self, f: fn(f32, f32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_RANGE, Handler::Range(f));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(f32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_F32, move |p| f(payload::f32_(p)));
+        self
+    }
+    pub fn on_range(self, f: impl Fn(f32, f32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_RANGE, move |p| { let (a, b) = payload::range(p); f(a, b) });
         self
     }
 }
 
-impl<'ui, A: App> From<Slider<'ui, A>> for El<'ui, A> {
-    fn from(b: Slider<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Slider<'ui, M>> for El<'ui, M> {
+    fn from(c: Slider<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Textbox<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn textbox(&'ui self) -> Textbox<'ui, A> {
-        Textbox(self.el(sys::XTK_CTRL_TEXTBOX, &raw const sys::flux_ctrl_textbox))
+impl<'ui, M: 'static> Kids<'ui, M> for Slider<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Textbox<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Textbox<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn textbox(&self, text: impl AsRef<str>) -> Textbox<'ui, M> {
+        let c = Textbox(self.el(sys::XTK_CTRL_TEXTBOX, &raw const sys::flux_ctrl_textbox));
+        c.0.text(sys::XTK_PROP_PLACEHOLDER, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Textbox<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
-        self
-    }
-    pub fn placeholder(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEHOLDER, Value::Str(v.into()));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn multiline(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_MULTILINE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_MULTILINE, Val::Bool(v));
         self
     }
     pub fn readonly(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_READ_ONLY, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_STRING, Handler::Str(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Textbox<'ui, A>> for El<'ui, A> {
-    fn from(b: Textbox<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Textbox<'ui, M>> for El<'ui, M> {
+    fn from(c: Textbox<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Scroll<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn scroll(&'ui self) -> Scroll<'ui, A> {
-        Scroll(self.el(sys::XTK_CTRL_SCROLL, &raw const sys::flux_ctrl_scroll))
+impl<'ui, M: 'static> Kids<'ui, M> for Textbox<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Scroll<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Scroll<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn scroll(&self) -> Scroll<'ui, M> {
+        let c = Scroll(self.el(sys::XTK_CTRL_SCROLL, &raw const sys::flux_ctrl_scroll));
+        c.0.prop(sys::XTK_PROP_FILL, Val::Bool(true));
+        c.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(sys::XENT_FLEX_ALIGN_STRETCH as u32));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Scroll<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
-    pub fn x(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SCROLL_X, Value::F32(v));
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
         self
     }
-    pub fn y(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SCROLL_Y, Value::F32(v));
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
         self
     }
-    pub fn on_scroll(self, f: fn(ScrollPos) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SCROLL, Handler::Scroll(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Scroll<'ui, A>> for El<'ui, A> {
-    fn from(b: Scroll<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Scroll<'ui, M>> for El<'ui, M> {
+    fn from(c: Scroll<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Image<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn image(&'ui self) -> Image<'ui, A> {
-        Image(self.el(sys::XTK_CTRL_IMAGE, &raw const sys::flux_ctrl_image))
+impl<'ui, M: 'static> Kids<'ui, M> for Scroll<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Image<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Image<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn image(&self) -> Image<'ui, M> {
+        let c = Image(self.el(sys::XTK_CTRL_IMAGE, &raw const sys::flux_ctrl_image));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Image<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn src(self, v: u64) -> Self {
-        self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Value::Resource(v));
+        self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Val::Resource(v));
         self
     }
     pub fn fit(self, v: ImageStretch) -> Self {
-        self.0.prop(sys::XTK_PROP_IMAGE_STRETCH, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_IMAGE_STRETCH, Val::Enum(v as u32));
         self
     }
-    pub fn nl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_NINE_GRID_LEFT, Value::F32(v));
+    pub fn nl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_NINE_GRID_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn nt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_NINE_GRID_TOP, Value::F32(v));
+    pub fn nt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_NINE_GRID_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn nr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_NINE_GRID_RIGHT, Value::F32(v));
+    pub fn nr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_NINE_GRID_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn nb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_NINE_GRID_BOTTOM, Value::F32(v));
+    pub fn nb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_NINE_GRID_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_opened(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_IMAGE_OPENED, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_failed(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_IMAGE_FAILED, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_IMAGE_OPENED, msg);
+        self
+    }
+    pub fn on_failed(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_IMAGE_FAILED, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Image<'ui, A>> for El<'ui, A> {
-    fn from(b: Image<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Image<'ui, M>> for El<'ui, M> {
+    fn from(c: Image<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Progress<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn progress(&'ui self) -> Progress<'ui, A> {
-        Progress(self.el(sys::XTK_CTRL_PROGRESS, &raw const sys::flux_ctrl_progress))
+impl<'ui, M: 'static> Kids<'ui, M> for Image<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Progress<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Progress<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn progress(&self) -> Progress<'ui, M> {
+        let c = Progress(self.el(sys::XTK_CTRL_PROGRESS, &raw const sys::flux_ctrl_progress));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Progress<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn min(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_F32, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F32, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn min(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_F32, Value::F32(v));
-        self
-    }
-    pub fn max(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F32, Value::F32(v));
-        self
-    }
-    pub fn value(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F32, Value::F32(v));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F32, Val::F32(v.f32()));
         self
     }
     pub fn indeterminate(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_INDETERMINATE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_INDETERMINATE, Val::Bool(v));
         self
     }
     pub fn state(self, v: ProgressState) -> Self {
-        self.0.prop(sys::XTK_PROP_PROGRESS_STATE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PROGRESS_STATE, Val::Enum(v as u32));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn border_width(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PROGRESS_BORDER_WIDTH, Value::F32(v));
+    pub fn border_width(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PROGRESS_BORDER_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Progress<'ui, A>> for El<'ui, A> {
-    fn from(b: Progress<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Progress<'ui, M>> for El<'ui, M> {
+    fn from(c: Progress<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct List<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn list(&'ui self) -> List<'ui, A> {
-        List(self.el(sys::XTK_CTRL_LIST, &raw const sys::flux_ctrl_list))
+impl<'ui, M: 'static> Kids<'ui, M> for Progress<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> List<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct List<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn list(&self) -> List<'ui, M> {
+        let c = List(self.el(sys::XTK_CTRL_LIST, &raw const sys::flux_ctrl_list));
+        c
+    }
+}
+
+impl<'ui, M: 'static> List<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn mode(self, v: ListSelMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn first(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
         self
     }
     pub fn rectsel(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(count, move |ui, i| item(ui, i).into());
+        self
+    }
+    pub fn groups<E: Into<El<'ui, M>>>(self, counts: &[i32], header: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.groups(counts, move |ui, g| header(ui, g).into());
+        self
+    }
+    pub fn names<S: AsRef<str>>(self, names: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(names.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<List<'ui, A>> for El<'ui, A> {
-    fn from(b: List<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<List<'ui, M>> for El<'ui, M> {
+    fn from(c: List<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Tab<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn tab(&'ui self) -> Tab<'ui, A> {
-        Tab(self.el(sys::XTK_CTRL_TAB, &raw const sys::flux_ctrl_tab))
+impl<'ui, M: 'static> Kids<'ui, M> for List<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Tab<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Tab<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn tab(&self) -> Tab<'ui, M> {
+        let c = Tab(self.el(sys::XTK_CTRL_TAB, &raw const sys::flux_ctrl_tab));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Tab<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Tab<'ui, A>> for El<'ui, A> {
-    fn from(b: Tab<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Tab<'ui, M>> for El<'ui, M> {
+    fn from(c: Tab<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Card<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn card(&'ui self) -> Card<'ui, A> {
-        Card(self.el(sys::XTK_CTRL_CARD, &raw const sys::flux_ctrl_card))
+impl<'ui, M: 'static> Kids<'ui, M> for Tab<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Card<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Card<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn card(&self) -> Card<'ui, M> {
+        let c = Card(self.el(sys::XTK_CTRL_CARD, &raw const sys::flux_ctrl_card));
+        c.0.prop(sys::XTK_PROP_FILL, Val::Bool(false));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Card<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Card<'ui, A>> for El<'ui, A> {
-    fn from(b: Card<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Card<'ui, M>> for El<'ui, M> {
+    fn from(c: Card<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Divider<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn divider(&'ui self) -> Divider<'ui, A> {
-        Divider(self.el(sys::XTK_CTRL_DIVIDER, &raw const sys::flux_ctrl_divider))
+impl<'ui, M: 'static> Kids<'ui, M> for Card<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Divider<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Divider<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn divider(&self) -> Divider<'ui, M> {
+        let c = Divider(self.el(sys::XTK_CTRL_DIVIDER, &raw const sys::flux_ctrl_divider));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Divider<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Divider<'ui, A>> for El<'ui, A> {
-    fn from(b: Divider<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Divider<'ui, M>> for El<'ui, M> {
+    fn from(c: Divider<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Canvas<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn canvas(&'ui self) -> Canvas<'ui, A> {
-        Canvas(self.el(sys::XTK_CTRL_CANVAS, &raw const sys::flux_ctrl_canvas))
+impl<'ui, M: 'static> Kids<'ui, M> for Divider<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Canvas<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Canvas<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn canvas(&self) -> Canvas<'ui, M> {
+        let c = Canvas(self.el(sys::XTK_CTRL_CANVAS, &raw const sys::flux_ctrl_canvas));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Canvas<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Canvas<'ui, A>> for El<'ui, A> {
-    fn from(b: Canvas<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Canvas<'ui, M>> for El<'ui, M> {
+    fn from(c: Canvas<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Password<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn password(&'ui self) -> Password<'ui, A> {
-        Password(self.el(sys::XTK_CTRL_PASSWORD, &raw const sys::flux_ctrl_password))
+impl<'ui, M: 'static> Kids<'ui, M> for Canvas<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Password<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Password<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn password(&self, text: impl AsRef<str>) -> Password<'ui, M> {
+        let c = Password(self.el(sys::XTK_CTRL_PASSWORD, &raw const sys::flux_ctrl_password));
+        c.0.text(sys::XTK_PROP_PLACEHOLDER, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Password<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn placeholder(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEHOLDER, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_change(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_STRING, Handler::Str(f));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Password<'ui, A>> for El<'ui, A> {
-    fn from(b: Password<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Password<'ui, M>> for El<'ui, M> {
+    fn from(c: Password<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Number<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn number(&'ui self) -> Number<'ui, A> {
-        Number(self.el(sys::XTK_CTRL_NUMBER, &raw const sys::flux_ctrl_number))
+impl<'ui, M: 'static> Kids<'ui, M> for Password<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Number<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Number<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn number(&self) -> Number<'ui, M> {
+        let c = Number(self.el(sys::XTK_CTRL_NUMBER, &raw const sys::flux_ctrl_number));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Number<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn value(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F64, Value::F64(v));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F64, Val::F64(v.f64()));
         self
     }
-    pub fn min(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_F64, Value::F64(v));
+    pub fn min(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_F64, Val::F64(v.f64()));
         self
     }
-    pub fn max(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F64, Value::F64(v));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F64, Val::F64(v.f64()));
         self
     }
-    pub fn step(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_STEP_F64, Value::F64(v));
+    pub fn step(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STEP_F64, Val::F64(v.f64()));
         self
     }
     pub fn hidespin(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_HIDE_SPIN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_HIDE_SPIN, Val::Bool(v));
         self
     }
-    pub fn on_change(self, f: fn(f64) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_F64, Handler::F64(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(f64) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_F64, move |p| f(payload::f64_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Number<'ui, A>> for El<'ui, A> {
-    fn from(b: Number<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Number<'ui, M>> for El<'ui, M> {
+    fn from(c: Number<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Link<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn link(&'ui self) -> Link<'ui, A> {
-        Link(self.el(sys::XTK_CTRL_LINK, &raw const sys::flux_ctrl_link))
+impl<'ui, M: 'static> Kids<'ui, M> for Number<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Link<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Link<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn link(&self, text: impl AsRef<str>) -> Link<'ui, M> {
+        let c = Link(self.el(sys::XTK_CTRL_LINK, &raw const sys::flux_ctrl_link));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Link<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn url(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_URL, Value::Str(v.into()));
+    pub fn url(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_URL, v.as_ref());
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Link<'ui, A>> for El<'ui, A> {
-    fn from(b: Link<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Link<'ui, M>> for El<'ui, M> {
+    fn from(c: Link<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Repeat<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn repeat(&'ui self) -> Repeat<'ui, A> {
-        Repeat(self.el(sys::XTK_CTRL_REPEAT, &raw const sys::flux_ctrl_repeat))
+impl<'ui, M: 'static> Kids<'ui, M> for Link<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Repeat<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Repeat<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn repeat(&self, text: impl AsRef<str>) -> Repeat<'ui, M> {
+        let c = Repeat(self.el(sys::XTK_CTRL_REPEAT, &raw const sys::flux_ctrl_repeat));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Repeat<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn style(self, v: ButtonStyle) -> Self {
-        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Repeat<'ui, A>> for El<'ui, A> {
-    fn from(b: Repeat<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Repeat<'ui, M>> for El<'ui, M> {
+    fn from(c: Repeat<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Progressring<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn progressring(&'ui self) -> Progressring<'ui, A> {
-        Progressring(self.el(sys::XTK_CTRL_PROGRESSRING, &raw const sys::flux_ctrl_progressring))
+impl<'ui, M: 'static> Kids<'ui, M> for Repeat<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Progressring<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Progressring<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn progressring(&self) -> Progressring<'ui, M> {
+        let c = Progressring(self.el(sys::XTK_CTRL_PROGRESSRING, &raw const sys::flux_ctrl_progressring));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Progressring<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn min(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_F32, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F32, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn min(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_F32, Value::F32(v));
-        self
-    }
-    pub fn max(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F32, Value::F32(v));
-        self
-    }
-    pub fn value(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F32, Value::F32(v));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F32, Val::F32(v.f32()));
         self
     }
     pub fn indeterminate(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_INDETERMINATE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_INDETERMINATE, Val::Bool(v));
         self
     }
     pub fn state(self, v: ProgressState) -> Self {
-        self.0.prop(sys::XTK_PROP_PROGRESS_STATE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PROGRESS_STATE, Val::Enum(v as u32));
         self
     }
     pub fn active(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_PROGRESS_ACTIVE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_PROGRESS_ACTIVE, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Progressring<'ui, A>> for El<'ui, A> {
-    fn from(b: Progressring<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Progressring<'ui, M>> for El<'ui, M> {
+    fn from(c: Progressring<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Badge<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn badge(&'ui self) -> Badge<'ui, A> {
-        Badge(self.el(sys::XTK_CTRL_BADGE, &raw const sys::flux_ctrl_badge))
+impl<'ui, M: 'static> Kids<'ui, M> for Progressring<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Badge<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Badge<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn badge(&self) -> Badge<'ui, M> {
+        let c = Badge(self.el(sys::XTK_CTRL_BADGE, &raw const sys::flux_ctrl_badge));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Badge<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn badgemode(self, v: BadgeMode) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_BADGE_MODE, Val::Enum(v as u32));
         self
     }
     pub fn value(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_VALUE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_BADGE_VALUE, Val::I32(v));
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Badge<'ui, A>> for El<'ui, A> {
-    fn from(b: Badge<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Badge<'ui, M>> for El<'ui, M> {
+    fn from(c: Badge<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Tooltip<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn tooltip(&'ui self) -> Tooltip<'ui, A> {
-        Tooltip(self.el(sys::XTK_CTRL_TOOLTIP, &raw const sys::flux_ctrl_tooltip))
+impl<'ui, M: 'static> Kids<'ui, M> for Badge<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Tooltip<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Tooltip<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn tooltip(&self) -> Tooltip<'ui, M> {
+        let c = Tooltip(self.el(sys::XTK_CTRL_TOOLTIP, &raw const sys::flux_ctrl_tooltip));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Tooltip<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Tooltip<'ui, A>> for El<'ui, A> {
-    fn from(b: Tooltip<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Tooltip<'ui, M>> for El<'ui, M> {
+    fn from(c: Tooltip<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Flyout<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn flyout(&'ui self) -> Flyout<'ui, A> {
-        Flyout(self.el(sys::XTK_CTRL_FLYOUT, &raw const sys::flux_ctrl_flyout))
+impl<'ui, M: 'static> Kids<'ui, M> for Tooltip<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Flyout<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Flyout<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn flyout(&self) -> Flyout<'ui, M> {
+        let c = Flyout(self.el(sys::XTK_CTRL_FLYOUT, &raw const sys::flux_ctrl_flyout));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Flyout<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Flyout<'ui, A>> for El<'ui, A> {
-    fn from(b: Flyout<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Flyout<'ui, M>> for El<'ui, M> {
+    fn from(c: Flyout<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Menufly<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn menufly(&'ui self) -> Menufly<'ui, A> {
-        Menufly(self.el(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly))
+impl<'ui, M: 'static> Kids<'ui, M> for Flyout<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Menufly<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Menufly<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn menufly(&self) -> Menufly<'ui, M> {
+        let c = Menufly(self.el(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Menufly<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Menufly<'ui, A>> for El<'ui, A> {
-    fn from(b: Menufly<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Menufly<'ui, M>> for El<'ui, M> {
+    fn from(c: Menufly<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Dropdown<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn dropdown(&'ui self) -> Dropdown<'ui, A> {
-        Dropdown(self.el(sys::XTK_CTRL_DROPDOWN, &raw const sys::flux_ctrl_dropdown))
+impl<'ui, M: 'static> Kids<'ui, M> for Menufly<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Dropdown<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Dropdown<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn dropdown(&self, text: impl AsRef<str>) -> Dropdown<'ui, M> {
+        let c = Dropdown(self.el(sys::XTK_CTRL_DROPDOWN, &raw const sys::flux_ctrl_dropdown));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Dropdown<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn style(self, v: ButtonStyle) -> Self {
-        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        let fly = self.0.fresh(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly);
+        items.attach(&fly);
+        self.0.kid(fly.id);
         self
     }
 }
 
-impl<'ui, A: App> From<Dropdown<'ui, A>> for El<'ui, A> {
-    fn from(b: Dropdown<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Dropdown<'ui, M>> for El<'ui, M> {
+    fn from(c: Dropdown<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Split<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn split(&'ui self) -> Split<'ui, A> {
-        Split(self.el(sys::XTK_CTRL_SPLIT, &raw const sys::flux_ctrl_split))
+impl<'ui, M: 'static> Kids<'ui, M> for Dropdown<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Split<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Split<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn split(&self, text: impl AsRef<str>) -> Split<'ui, M> {
+        let c = Split(self.el(sys::XTK_CTRL_SPLIT, &raw const sys::flux_ctrl_split));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Split<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn style(self, v: ButtonStyle) -> Self {
-        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        let fly = self.0.fresh(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly);
+        items.attach(&fly);
+        self.0.kid(fly.id);
         self
     }
 }
 
-impl<'ui, A: App> From<Split<'ui, A>> for El<'ui, A> {
-    fn from(b: Split<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Split<'ui, M>> for El<'ui, M> {
+    fn from(c: Split<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Combo<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn combo(&'ui self) -> Combo<'ui, A> {
-        Combo(self.el(sys::XTK_CTRL_COMBO, &raw const sys::flux_ctrl_combo))
+impl<'ui, M: 'static> Kids<'ui, M> for Split<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Combo<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Combo<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn combo(&self, text: impl AsRef<str>) -> Combo<'ui, M> {
+        let c = Combo(self.el(sys::XTK_CTRL_COMBO, &raw const sys::flux_ctrl_combo));
+        c.0.text(sys::XTK_PROP_PLACEHOLDER, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Combo<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
-        self
-    }
-    pub fn placeholder(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEHOLDER, Value::Str(v.into()));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
     pub fn editable(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_IS_EDITABLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_IS_EDITABLE, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_submit(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SUBMIT_STRING, Handler::Str(f));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_submit(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SUBMIT_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(items.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Combo<'ui, A>> for El<'ui, A> {
-    fn from(b: Combo<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Combo<'ui, M>> for El<'ui, M> {
+    fn from(c: Combo<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Expander<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn expander(&'ui self) -> Expander<'ui, A> {
-        Expander(self.el(sys::XTK_CTRL_EXPANDER, &raw const sys::flux_ctrl_expander))
+impl<'ui, M: 'static> Kids<'ui, M> for Combo<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Expander<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Expander<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn expander(&self, text: impl AsRef<str>) -> Expander<'ui, M> {
+        let c = Expander(self.el(sys::XTK_CTRL_EXPANDER, &raw const sys::flux_ctrl_expander));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Expander<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn contenth(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Value::F32(v));
+    pub fn contenth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_toggle(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_TOGGLE, Handler::Bool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Expander<'ui, A>> for El<'ui, A> {
-    fn from(b: Expander<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Expander<'ui, M>> for El<'ui, M> {
+    fn from(c: Expander<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Exphead<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn exphead(&'ui self) -> Exphead<'ui, A> {
-        Exphead(self.el(sys::XTK_CTRL_EXPHEAD, &raw const sys::flux_ctrl_exphead))
+impl<'ui, M: 'static> Kids<'ui, M> for Expander<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Exphead<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Exphead<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn exphead(&self) -> Exphead<'ui, M> {
+        let c = Exphead(self.el(sys::XTK_CTRL_EXPHEAD, &raw const sys::flux_ctrl_exphead));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Exphead<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Exphead<'ui, A>> for El<'ui, A> {
-    fn from(b: Exphead<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Exphead<'ui, M>> for El<'ui, M> {
+    fn from(c: Exphead<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Expbody<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn expbody(&'ui self) -> Expbody<'ui, A> {
-        Expbody(self.el(sys::XTK_CTRL_EXPBODY, &raw const sys::flux_ctrl_expbody))
+impl<'ui, M: 'static> Kids<'ui, M> for Exphead<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Expbody<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Expbody<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn expbody(&self) -> Expbody<'ui, M> {
+        let c = Expbody(self.el(sys::XTK_CTRL_EXPBODY, &raw const sys::flux_ctrl_expbody));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Expbody<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Expbody<'ui, A>> for El<'ui, A> {
-    fn from(b: Expbody<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Expbody<'ui, M>> for El<'ui, M> {
+    fn from(c: Expbody<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Infobar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn infobar(&'ui self) -> Infobar<'ui, A> {
-        Infobar(self.el(sys::XTK_CTRL_INFOBAR, &raw const sys::flux_ctrl_infobar))
+impl<'ui, M: 'static> Kids<'ui, M> for Expbody<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Infobar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Infobar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn infobar(&self, text: impl AsRef<str>) -> Infobar<'ui, M> {
+        let c = Infobar(self.el(sys::XTK_CTRL_INFOBAR, &raw const sys::flux_ctrl_infobar));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Infobar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn message(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_MESSAGE, v.as_ref());
         self
     }
-    pub fn message(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_MESSAGE, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn severity(self, v: InfoBarSeverity) -> Self {
-        self.0.prop(sys::XTK_PROP_SEVERITY, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SEVERITY, Val::Enum(v as u32));
         self
     }
     pub fn closable(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CLOSABLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CLOSABLE, Val::Bool(v));
         self
     }
-    pub fn on_close(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CLOSE, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Infobar<'ui, A>> for El<'ui, A> {
-    fn from(b: Infobar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Infobar<'ui, M>> for El<'ui, M> {
+    fn from(c: Infobar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Dialog<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn dialog(&'ui self) -> Dialog<'ui, A> {
-        Dialog(self.el(sys::XTK_CTRL_DIALOG, &raw const sys::flux_ctrl_dialog))
+impl<'ui, M: 'static> Kids<'ui, M> for Infobar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Dialog<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Dialog<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn dialog(&self, text: impl AsRef<str>) -> Dialog<'ui, M> {
+        let c = Dialog(self.el(sys::XTK_CTRL_DIALOG, &raw const sys::flux_ctrl_dialog));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Dialog<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn primary(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_PRIMARY_TEXT, v.as_ref());
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn secondary(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_SECONDARY_TEXT, v.as_ref());
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn close(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_CLOSE_TEXT, v.as_ref());
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn primary(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PRIMARY_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn secondary(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_SECONDARY_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn close(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_CLOSE_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn contenth(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Value::F32(v));
+    pub fn contenth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Val::F32(v.f32()));
         self
     }
     pub fn default_button(self, v: DialogButton) -> Self {
-        self.0.prop(sys::XTK_PROP_DIALOG_DEFAULT_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DIALOG_DEFAULT_BUTTON, Val::Enum(v as u32));
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
-    pub fn on_close(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CLOSE, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Dialog<'ui, A>> for El<'ui, A> {
-    fn from(b: Dialog<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Dialog<'ui, M>> for El<'ui, M> {
+    fn from(c: Dialog<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Dialogbody<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn dialogbody(&'ui self) -> Dialogbody<'ui, A> {
-        Dialogbody(self.el(sys::XTK_CTRL_DIALOGBODY, &raw const sys::flux_ctrl_dialogbody))
+impl<'ui, M: 'static> Kids<'ui, M> for Dialog<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Dialogbody<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Dialogbody<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn dialogbody(&self) -> Dialogbody<'ui, M> {
+        let c = Dialogbody(self.el(sys::XTK_CTRL_DIALOGBODY, &raw const sys::flux_ctrl_dialogbody));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Dialogbody<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Dialogbody<'ui, A>> for El<'ui, A> {
-    fn from(b: Dialogbody<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Dialogbody<'ui, M>> for El<'ui, M> {
+    fn from(c: Dialogbody<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Menubar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn menubar(&'ui self) -> Menubar<'ui, A> {
-        Menubar(self.el(sys::XTK_CTRL_MENUBAR, &raw const sys::flux_ctrl_menubar))
+impl<'ui, M: 'static> Kids<'ui, M> for Dialogbody<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Menubar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Menubar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn menubar(&self) -> Menubar<'ui, M> {
+        let c = Menubar(self.el(sys::XTK_CTRL_MENUBAR, &raw const sys::flux_ctrl_menubar));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Menubar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Menubar<'ui, A>> for El<'ui, A> {
-    fn from(b: Menubar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Menubar<'ui, M>> for El<'ui, M> {
+    fn from(c: Menubar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Menuitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn menuitem(&'ui self) -> Menuitem<'ui, A> {
-        Menuitem(self.el(sys::XTK_CTRL_MENUITEM, &raw const sys::flux_ctrl_menuitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Menubar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Menuitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Menuitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn menuitem(&self, text: impl AsRef<str>) -> Menuitem<'ui, M> {
+        let c = Menuitem(self.el(sys::XTK_CTRL_MENUITEM, &raw const sys::flux_ctrl_menuitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Menuitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Menuitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Menuitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Menuitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Menuitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Nav<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn nav(&'ui self) -> Nav<'ui, A> {
-        Nav(self.el(sys::XTK_CTRL_NAV, &raw const sys::flux_ctrl_nav))
+impl<'ui, M: 'static> Kids<'ui, M> for Menuitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Nav<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Nav<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn nav(&self) -> Nav<'ui, M> {
+        let c = Nav(self.el(sys::XTK_CTRL_NAV, &raw const sys::flux_ctrl_nav));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Nav<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn display(self, v: NavPaneMode) -> Self {
-        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Val::Enum(v as u32));
         self
     }
     pub fn settings_visible(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SETTINGS_VISIBLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SETTINGS_VISIBLE, Val::Bool(v));
         self
     }
-    pub fn pane_title(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PANE_TITLE, Value::Str(v.into()));
+    pub fn pane_title(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_PANE_TITLE, v.as_ref());
         self
     }
     pub fn always_show_header(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ALWAYS_SHOW_HEADER, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ALWAYS_SHOW_HEADER, Val::Bool(v));
         self
     }
     pub fn back_button(self, v: NavBackButton) -> Self {
-        self.0.prop(sys::XTK_PROP_NAV_BACK_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_NAV_BACK_BUTTON, Val::Enum(v as u32));
         self
     }
     pub fn back_enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_NAV_BACK_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_NAV_BACK_ENABLED, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_backrequested(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_BACK_REQUESTED, Handler::Value(msg));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_backrequested(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_BACK_REQUESTED, msg);
+        self
+    }
+    pub fn items(self, items: &[(NavKind, Option<&str>, Option<&str>)]) -> Self {
+        self.0.model(|m| { let (_, b, t) = nav_parts(m); Model::Nav(items.iter().map(|(k, i, l)| (*k as u32, i.map(str::to_owned), l.map(str::to_owned))).collect(), b, t) });
+        self
+    }
+    pub fn window_titlebar(self, v: NavTitleBar) -> Self {
+        self.0.model(|m| { let (xs, _, t) = nav_parts(m); Model::Nav(xs, v as u8, t) });
+        self
+    }
+    pub fn app_title(self, v: impl AsRef<str>) -> Self {
+        self.0.model(|m| { let (xs, b, _) = nav_parts(m); Model::Nav(xs, b, Some(v.as_ref().to_owned())) });
         self
     }
 }
 
-impl<'ui, A: App> From<Nav<'ui, A>> for El<'ui, A> {
-    fn from(b: Nav<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Nav<'ui, M>> for El<'ui, M> {
+    fn from(c: Nav<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Navitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn navitem(&'ui self) -> Navitem<'ui, A> {
-        Navitem(self.el(sys::XTK_CTRL_NAVITEM, &raw const sys::flux_ctrl_navitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Nav<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Navitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Navitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn navitem(&self, text: impl AsRef<str>) -> Navitem<'ui, M> {
+        let c = Navitem(self.el(sys::XTK_CTRL_NAVITEM, &raw const sys::flux_ctrl_navitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Navitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Navitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Navitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Navitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Navitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Tabs<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn tabs(&'ui self) -> Tabs<'ui, A> {
-        Tabs(self.el(sys::XTK_CTRL_TABS, &raw const sys::flux_ctrl_tabs))
+impl<'ui, M: 'static> Kids<'ui, M> for Navitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Tabs<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Tabs<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn tabs(&self) -> Tabs<'ui, M> {
+        let c = Tabs(self.el(sys::XTK_CTRL_TABS, &raw const sys::flux_ctrl_tabs));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Tabs<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn addvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ADD_VISIBLE, Val::Bool(v));
         self
     }
-    pub fn on_close(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CLOSE, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn items(self, items: &[(Option<&str>, &str)]) -> Self {
+        self.0.model(|_| Model::Tabs(items.iter().map(|(i, l)| (i.map(str::to_owned), (*l).to_owned())).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Tabs<'ui, A>> for El<'ui, A> {
-    fn from(b: Tabs<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Tabs<'ui, M>> for El<'ui, M> {
+    fn from(c: Tabs<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Tabitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn tabitem(&'ui self) -> Tabitem<'ui, A> {
-        Tabitem(self.el(sys::XTK_CTRL_TABITEM, &raw const sys::flux_ctrl_tabitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Tabs<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Tabitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Tabitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn tabitem(&self, text: impl AsRef<str>) -> Tabitem<'ui, M> {
+        let c = Tabitem(self.el(sys::XTK_CTRL_TABITEM, &raw const sys::flux_ctrl_tabitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Tabitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Tabitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Tabitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Tabitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Tabitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Listitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn listitem(&'ui self) -> Listitem<'ui, A> {
-        Listitem(self.el(sys::XTK_CTRL_LISTITEM, &raw const sys::flux_ctrl_listitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Tabitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Listitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Listitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn listitem(&self) -> Listitem<'ui, M> {
+        let c = Listitem(self.el(sys::XTK_CTRL_LISTITEM, &raw const sys::flux_ctrl_listitem));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Listitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Listitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Listitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Listitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Listitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Listbox<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn listbox(&'ui self) -> Listbox<'ui, A> {
-        Listbox(self.el(sys::XTK_CTRL_LISTBOX, &raw const sys::flux_ctrl_listbox))
+impl<'ui, M: 'static> Kids<'ui, M> for Listitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Listbox<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Listbox<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn listbox(&self) -> Listbox<'ui, M> {
+        let c = Listbox(self.el(sys::XTK_CTRL_LISTBOX, &raw const sys::flux_ctrl_listbox));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Listbox<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn mode(self, v: ListSelMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn first(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
         self
     }
     pub fn rectsel(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(count, move |ui, i| item(ui, i).into());
+        self
+    }
+    pub fn groups<E: Into<El<'ui, M>>>(self, counts: &[i32], header: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.groups(counts, move |ui, g| header(ui, g).into());
+        self
+    }
+    pub fn names<S: AsRef<str>>(self, names: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(names.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Listbox<'ui, A>> for El<'ui, A> {
-    fn from(b: Listbox<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Listbox<'ui, M>> for El<'ui, M> {
+    fn from(c: Listbox<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Gridview<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn gridview(&'ui self) -> Gridview<'ui, A> {
-        Gridview(self.el(sys::XTK_CTRL_GRIDVIEW, &raw const sys::flux_ctrl_gridview))
+impl<'ui, M: 'static> Kids<'ui, M> for Listbox<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Gridview<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Gridview<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn gridview(&self) -> Gridview<'ui, M> {
+        let c = Gridview(self.el(sys::XTK_CTRL_GRIDVIEW, &raw const sys::flux_ctrl_gridview));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Gridview<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn mode(self, v: ListSelMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn first(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
         self
     }
     pub fn rectsel(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(count, move |ui, i| item(ui, i).into());
+        self
+    }
+    pub fn groups<E: Into<El<'ui, M>>>(self, counts: &[i32], header: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.groups(counts, move |ui, g| header(ui, g).into());
+        self
+    }
+    pub fn names<S: AsRef<str>>(self, names: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(names.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Gridview<'ui, A>> for El<'ui, A> {
-    fn from(b: Gridview<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Gridview<'ui, M>> for El<'ui, M> {
+    fn from(c: Gridview<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Repeater<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn repeater(&'ui self) -> Repeater<'ui, A> {
-        Repeater(self.el(sys::XTK_CTRL_REPEATER, &raw const sys::flux_ctrl_repeater))
+impl<'ui, M: 'static> Kids<'ui, M> for Gridview<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Repeater<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Repeater<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn repeater(&self) -> Repeater<'ui, M> {
+        let c = Repeater(self.el(sys::XTK_CTRL_REPEATER, &raw const sys::flux_ctrl_repeater));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Repeater<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn mode(self, v: ListSelMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn first(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
         self
     }
     pub fn rectsel(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(count, move |ui, i| item(ui, i).into());
+        self
+    }
+    pub fn groups<E: Into<El<'ui, M>>>(self, counts: &[i32], header: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.groups(counts, move |ui, g| header(ui, g).into());
         self
     }
 }
 
-impl<'ui, A: App> From<Repeater<'ui, A>> for El<'ui, A> {
-    fn from(b: Repeater<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Repeater<'ui, M>> for El<'ui, M> {
+    fn from(c: Repeater<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Itemsview<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn itemsview(&'ui self) -> Itemsview<'ui, A> {
-        Itemsview(self.el(sys::XTK_CTRL_ITEMSVIEW, &raw const sys::flux_ctrl_itemsview))
+impl<'ui, M: 'static> Kids<'ui, M> for Repeater<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Itemsview<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Itemsview<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn itemsview(&self) -> Itemsview<'ui, M> {
+        let c = Itemsview(self.el(sys::XTK_CTRL_ITEMSVIEW, &raw const sys::flux_ctrl_itemsview));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Itemsview<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn mode(self, v: ListSelMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn invoked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_INVOKED_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ITEM_INVOKED_ENABLED, Val::Bool(v));
         self
     }
     pub fn first(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(count, move |ui, i| item(ui, i).into());
+        self
+    }
+    pub fn groups<E: Into<El<'ui, M>>>(self, counts: &[i32], header: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.groups(counts, move |ui, g| header(ui, g).into());
         self
     }
 }
 
-impl<'ui, A: App> From<Itemsview<'ui, A>> for El<'ui, A> {
-    fn from(b: Itemsview<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Itemsview<'ui, M>> for El<'ui, M> {
+    fn from(c: Itemsview<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Flip<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn flip(&'ui self) -> Flip<'ui, A> {
-        Flip(self.el(sys::XTK_CTRL_FLIP, &raw const sys::flux_ctrl_flip))
+impl<'ui, M: 'static> Kids<'ui, M> for Itemsview<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Flip<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Flip<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn flip(&self) -> Flip<'ui, M> {
+        let c = Flip(self.el(sys::XTK_CTRL_FLIP, &raw const sys::flux_ctrl_flip));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Flip<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Flip<'ui, A>> for El<'ui, A> {
-    fn from(b: Flip<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Flip<'ui, M>> for El<'ui, M> {
+    fn from(c: Flip<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Pips<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn pips(&'ui self) -> Pips<'ui, A> {
-        Pips(self.el(sys::XTK_CTRL_PIPS, &raw const sys::flux_ctrl_pips))
+impl<'ui, M: 'static> Kids<'ui, M> for Flip<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Pips<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Pips<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn pips(&self) -> Pips<'ui, M> {
+        let c = Pips(self.el(sys::XTK_CTRL_PIPS, &raw const sys::flux_ctrl_pips));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Pips<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn maxvisible(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_VISIBLE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MAX_VISIBLE, Val::I32(v));
         self
     }
     pub fn nav(self, v: PipsNavVis) -> Self {
-        self.0.prop(sys::XTK_PROP_NAV_VISIBILITY, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_NAV_VISIBILITY, Val::Enum(v as u32));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Pips<'ui, A>> for El<'ui, A> {
-    fn from(b: Pips<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Pips<'ui, M>> for El<'ui, M> {
+    fn from(c: Pips<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Suggest<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn suggest(&'ui self) -> Suggest<'ui, A> {
-        Suggest(self.el(sys::XTK_CTRL_SUGGEST, &raw const sys::flux_ctrl_suggest))
+impl<'ui, M: 'static> Kids<'ui, M> for Pips<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Suggest<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Suggest<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn suggest(&self, text: impl AsRef<str>) -> Suggest<'ui, M> {
+        let c = Suggest(self.el(sys::XTK_CTRL_SUGGEST, &raw const sys::flux_ctrl_suggest));
+        c.0.text(sys::XTK_PROP_PLACEHOLDER, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Suggest<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn placeholder(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEHOLDER, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_change(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_STRING, Handler::Str(f));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_query(self, f: fn(String, i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_QUERY, Handler::Query(f));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_query(self, f: impl Fn(String, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_QUERY, move |p| { let (a, b) = payload::query(p); f(a, b) });
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(items.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Suggest<'ui, A>> for El<'ui, A> {
-    fn from(b: Suggest<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Suggest<'ui, M>> for El<'ui, M> {
+    fn from(c: Suggest<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Togglesplit<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn togglesplit(&'ui self) -> Togglesplit<'ui, A> {
-        Togglesplit(self.el(sys::XTK_CTRL_TOGGLESPLIT, &raw const sys::flux_ctrl_togglesplit))
+impl<'ui, M: 'static> Kids<'ui, M> for Suggest<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Togglesplit<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Togglesplit<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn togglesplit(&self, text: impl AsRef<str>) -> Togglesplit<'ui, M> {
+        let c = Togglesplit(self.el(sys::XTK_CTRL_TOGGLESPLIT, &raw const sys::flux_ctrl_togglesplit));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Togglesplit<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        let fly = self.0.fresh(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly);
+        items.attach(&fly);
+        self.0.kid(fly.id);
         self
     }
 }
 
-impl<'ui, A: App> From<Togglesplit<'ui, A>> for El<'ui, A> {
-    fn from(b: Togglesplit<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Togglesplit<'ui, M>> for El<'ui, M> {
+    fn from(c: Togglesplit<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Radiogroup<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn radiogroup(&'ui self) -> Radiogroup<'ui, A> {
-        Radiogroup(self.el(sys::XTK_CTRL_RADIOGROUP, &raw const sys::flux_ctrl_radiogroup))
+impl<'ui, M: 'static> Kids<'ui, M> for Togglesplit<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Radiogroup<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Radiogroup<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn radiogroup(&self) -> Radiogroup<'ui, M> {
+        let c = Radiogroup(self.el(sys::XTK_CTRL_RADIOGROUP, &raw const sys::flux_ctrl_radiogroup));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Radiogroup<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
     pub fn ncol(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-}
-
-impl<'ui, A: App> From<Radiogroup<'ui, A>> for El<'ui, A> {
-    fn from(b: Radiogroup<'ui, A>) -> Self {
-        b.0
-    }
-}
-
-pub struct Rating<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn rating(&'ui self) -> Rating<'ui, A> {
-        Rating(self.el(sys::XTK_CTRL_RATING, &raw const sys::flux_ctrl_rating))
-    }
-}
-
-impl<'ui, A: App> Rating<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
-        for kid in kids {
-            self.0.child(kid);
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn header(self, text: impl AsRef<str>) -> Self {
+        let t = self.0.fresh(sys::XTK_CTRL_TEXT, &raw const sys::flux_ctrl_text);
+        t.text(sys::XTK_PROP_TEXT, text.as_ref());
+        self.0.kid(t.id);
+        self
+    }
+    pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
+        for label in items {
+            let r = self.0.fresh(sys::XTK_CTRL_RADIO, &raw const sys::flux_ctrl_radio);
+            r.text(sys::XTK_PROP_TEXT, label.as_ref());
+            self.0.kid(r.id);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+}
+
+impl<'ui, M: 'static> From<Radiogroup<'ui, M>> for El<'ui, M> {
+    fn from(c: Radiogroup<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Radiogroup<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Rating<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn rating(&self) -> Rating<'ui, M> {
+        let c = Rating(self.el(sys::XTK_CTRL_RATING, &raw const sys::flux_ctrl_rating));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Rating<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F64, Val::F64(v.f64()));
         self
     }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F64, Val::F64(v.f64()));
         self
     }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn value(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F64, Value::F64(v));
-        self
-    }
-    pub fn max(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F64, Value::F64(v));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn placeholder(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEHOLDER_F64, Value::F64(v));
+    pub fn placeholder(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PLACEHOLDER_F64, Val::F64(v.f64()));
         self
     }
     pub fn initial(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_INITIAL_VALUE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_INITIAL_VALUE, Val::I32(v));
         self
     }
     pub fn clear(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CLEAR_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CLEAR_ENABLED, Val::Bool(v));
         self
     }
     pub fn readonly(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_READ_ONLY, Value::Bool(v));
-        self
-    }
-    pub fn on_rating(self, f: fn(f64, i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_RATING_CHANGED, Handler::Rating(f));
-        self
-    }
-}
-
-impl<'ui, A: App> From<Rating<'ui, A>> for El<'ui, A> {
-    fn from(b: Rating<'ui, A>) -> Self {
-        b.0
-    }
-}
-
-pub struct Selector<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn selector(&'ui self) -> Selector<'ui, A> {
-        Selector(self.el(sys::XTK_CTRL_SELECTOR, &raw const sys::flux_ctrl_selector))
-    }
-}
-
-impl<'ui, A: App> Selector<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
-        self
-    }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
-        self
-    }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
-        for kid in kids {
-            self.0.child(kid);
-        }
-        self
-    }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
-        self
-    }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
-        self
-    }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
-        self
-    }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
-        self
-    }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
-        self
-    }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
-        self
-    }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
-        self
-    }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+        self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_rating(self, f: impl Fn(f64, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_RATING_CHANGED, move |p| { let (a, b) = payload::rating(p); f(a, b) });
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Rating<'ui, M>> for El<'ui, M> {
+    fn from(c: Rating<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Rating<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Selector<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn selector(&self) -> Selector<'ui, M> {
+        let c = Selector(self.el(sys::XTK_CTRL_SELECTOR, &raw const sys::flux_ctrl_selector));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Selector<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn items(self, items: &[(Option<&str>, &str, bool)]) -> Self {
+        self.0.model(|_| Model::Selector(items.iter().map(|(i, t, d)| (i.map(str::to_owned), (*t).to_owned(), *d)).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Selector<'ui, A>> for El<'ui, A> {
-    fn from(b: Selector<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Selector<'ui, M>> for El<'ui, M> {
+    fn from(c: Selector<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Selectoritem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn selectoritem(&'ui self) -> Selectoritem<'ui, A> {
-        Selectoritem(self.el(sys::XTK_CTRL_SELECTORITEM, &raw const sys::flux_ctrl_selectoritem))
+impl<'ui, M: 'static> Kids<'ui, M> for Selector<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Selectoritem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Selectoritem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn selectoritem(&self, text: impl AsRef<str>) -> Selectoritem<'ui, M> {
+        let c = Selectoritem(self.el(sys::XTK_CTRL_SELECTORITEM, &raw const sys::flux_ctrl_selectoritem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Selectoritem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Selectoritem<'ui, A>> for El<'ui, A> {
-    fn from(b: Selectoritem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Selectoritem<'ui, M>> for El<'ui, M> {
+    fn from(c: Selectoritem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Breadcrumb<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn breadcrumb(&'ui self) -> Breadcrumb<'ui, A> {
-        Breadcrumb(self.el(sys::XTK_CTRL_BREADCRUMB, &raw const sys::flux_ctrl_breadcrumb))
+impl<'ui, M: 'static> Kids<'ui, M> for Selectoritem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Breadcrumb<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Breadcrumb<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn breadcrumb(&self) -> Breadcrumb<'ui, M> {
+        let c = Breadcrumb(self.el(sys::XTK_CTRL_BREADCRUMB, &raw const sys::flux_ctrl_breadcrumb));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Breadcrumb<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_click(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(items.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Breadcrumb<'ui, A>> for El<'ui, A> {
-    fn from(b: Breadcrumb<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Breadcrumb<'ui, M>> for El<'ui, M> {
+    fn from(c: Breadcrumb<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Crumb<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn crumb(&'ui self) -> Crumb<'ui, A> {
-        Crumb(self.el(sys::XTK_CTRL_CRUMB, &raw const sys::flux_ctrl_crumb))
+impl<'ui, M: 'static> Kids<'ui, M> for Breadcrumb<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Crumb<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Crumb<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn crumb(&self, text: impl AsRef<str>) -> Crumb<'ui, M> {
+        let c = Crumb(self.el(sys::XTK_CTRL_CRUMB, &raw const sys::flux_ctrl_crumb));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Crumb<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Crumb<'ui, A>> for El<'ui, A> {
-    fn from(b: Crumb<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Crumb<'ui, M>> for El<'ui, M> {
+    fn from(c: Crumb<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Teachtip<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn teachtip(&'ui self) -> Teachtip<'ui, A> {
-        Teachtip(self.el(sys::XTK_CTRL_TEACHTIP, &raw const sys::flux_ctrl_teachtip))
+impl<'ui, M: 'static> Kids<'ui, M> for Crumb<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Teachtip<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Teachtip<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn teachtip(&self, text: impl AsRef<str>) -> Teachtip<'ui, M> {
+        let c = Teachtip(self.el(sys::XTK_CTRL_TEACHTIP, &raw const sys::flux_ctrl_teachtip));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Teachtip<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn subtitle(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_SUBTITLE, v.as_ref());
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn subtitle(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_SUBTITLE, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
-        self
-    }
-    pub fn action(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ACTION_TEXT, Value::Str(v.into()));
+    pub fn action(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACTION_TEXT, v.as_ref());
         self
     }
     pub fn actionaccent(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ACTION_ACCENT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ACTION_ACCENT, Val::Bool(v));
         self
     }
-    pub fn close(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_CLOSE_TEXT, Value::Str(v.into()));
+    pub fn close(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_CLOSE_TEXT, v.as_ref());
         self
     }
     pub fn placement(self, v: TeachingTipPlacement) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEMENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PLACEMENT, Val::Enum(v as u32));
         self
     }
     pub fn untargeted(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_UNTARGETED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_UNTARGETED, Val::Bool(v));
         self
     }
     pub fn lightdismiss(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_LIGHT_DISMISS, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_LIGHT_DISMISS, Val::Bool(v));
         self
     }
     pub fn tail(self, v: TeachingTipTail) -> Self {
-        self.0.prop(sys::XTK_PROP_TAIL_VISIBILITY, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_TAIL_VISIBILITY, Val::Enum(v as u32));
         self
     }
-    pub fn placementmargin(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PLACEMENT_MARGIN, Value::F32(v));
+    pub fn placementmargin(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PLACEMENT_MARGIN, Val::F32(v.f32()));
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
-    pub fn on_close(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CLOSE, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Teachtip<'ui, A>> for El<'ui, A> {
-    fn from(b: Teachtip<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Teachtip<'ui, M>> for El<'ui, M> {
+    fn from(c: Teachtip<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Tree<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn tree(&'ui self) -> Tree<'ui, A> {
-        Tree(self.el(sys::XTK_CTRL_TREE, &raw const sys::flux_ctrl_tree))
+impl<'ui, M: 'static> Kids<'ui, M> for Teachtip<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Tree<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Tree<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn tree(&self) -> Tree<'ui, M> {
+        let c = Tree(self.el(sys::XTK_CTRL_TREE, &raw const sys::flux_ctrl_tree));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Tree<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mode(self, v: TreeSelMode) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
-    pub fn on_expand(self, f: fn(i32, bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_TREE_EXPAND, Handler::IndexBool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_select(self, f: fn(i32, bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_TREE_SELECT, Handler::IndexBool(f));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_expand(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TREE_EXPAND, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TREE_SELECT, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
+        self
+    }
+    pub fn items(self, items: &[TreeNode]) -> Self {
+        self.0.model(|_| Model::Tree(items.to_vec()));
         self
     }
 }
 
-impl<'ui, A: App> From<Tree<'ui, A>> for El<'ui, A> {
-    fn from(b: Tree<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Tree<'ui, M>> for El<'ui, M> {
+    fn from(c: Tree<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Treeitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn treeitem(&'ui self) -> Treeitem<'ui, A> {
-        Treeitem(self.el(sys::XTK_CTRL_TREEITEM, &raw const sys::flux_ctrl_treeitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Tree<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Treeitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Treeitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn treeitem(&self, text: impl AsRef<str>) -> Treeitem<'ui, M> {
+        let c = Treeitem(self.el(sys::XTK_CTRL_TREEITEM, &raw const sys::flux_ctrl_treeitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Treeitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn selected(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
         self
     }
     pub fn expanded(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_EXPANDED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Treeitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Treeitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Treeitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Treeitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Refresh<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn refresh(&'ui self) -> Refresh<'ui, A> {
-        Refresh(self.el(sys::XTK_CTRL_REFRESH, &raw const sys::flux_ctrl_refresh))
+impl<'ui, M: 'static> Kids<'ui, M> for Treeitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Refresh<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Refresh<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn refresh(&self) -> Refresh<'ui, M> {
+        let c = Refresh(self.el(sys::XTK_CTRL_REFRESH, &raw const sys::flux_ctrl_refresh));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Refresh<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn direction(self, v: PullDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_PULL_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PULL_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn visualizer(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_VISUALIZER_SIZE, Value::F32(v));
+    pub fn visualizer(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VISUALIZER_SIZE, Val::F32(v.f32()));
         self
     }
-    pub fn threshold(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_THRESHOLD_RATIO, Value::F32(v));
+    pub fn threshold(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_THRESHOLD_RATIO, Val::F32(v.f32()));
         self
     }
     pub fn refreshing(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_REFRESHING, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_REFRESHING, Val::Bool(v));
         self
     }
-    pub fn on_refresh(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_REFRESH, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_refresh(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_REFRESH, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Refresh<'ui, A>> for El<'ui, A> {
-    fn from(b: Refresh<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Refresh<'ui, M>> for El<'ui, M> {
+    fn from(c: Refresh<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Avatar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn avatar(&'ui self) -> Avatar<'ui, A> {
-        Avatar(self.el(sys::XTK_CTRL_AVATAR, &raw const sys::flux_ctrl_avatar))
+impl<'ui, M: 'static> Kids<'ui, M> for Refresh<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Avatar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Avatar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn avatar(&self) -> Avatar<'ui, M> {
+        let c = Avatar(self.el(sys::XTK_CTRL_AVATAR, &raw const sys::flux_ctrl_avatar));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Avatar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn text(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn initials(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_INITIALS, Value::Str(v.into()));
+    pub fn initials(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_INITIALS, v.as_ref());
         self
     }
     pub fn src(self, v: u64) -> Self {
-        self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Value::Resource(v));
+        self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Val::Resource(v));
         self
     }
-    pub fn badgeglyph(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_GLYPH, Value::Str(v.into()));
+    pub fn badgeglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_BADGE_GLYPH, v.as_ref());
         self
     }
     pub fn badgevalue(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_VALUE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_BADGE_VALUE, Val::I32(v));
         self
     }
     pub fn badgeimage(self, v: u64) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_IMAGE_SOURCE, Value::Resource(v));
+        self.0.prop(sys::XTK_PROP_BADGE_IMAGE_SOURCE, Val::Resource(v));
         self
     }
-    pub fn badgetext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_BADGE_TEXT, Value::Str(v.into()));
+    pub fn badgetext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_BADGE_TEXT, v.as_ref());
         self
     }
     pub fn group(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_IS_GROUP, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_IS_GROUP, Val::Bool(v));
+        self
+    }
+    pub fn fit(self, v: ImageStretch) -> Self {
+        self.0.prop(sys::XTK_PROP_IMAGE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Avatar<'ui, A>> for El<'ui, A> {
-    fn from(b: Avatar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Avatar<'ui, M>> for El<'ui, M> {
+    fn from(c: Avatar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Pager<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn pager(&'ui self) -> Pager<'ui, A> {
-        Pager(self.el(sys::XTK_CTRL_PAGER, &raw const sys::flux_ctrl_pager))
+impl<'ui, M: 'static> Kids<'ui, M> for Avatar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Pager<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Pager<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn pager(&self) -> Pager<'ui, M> {
+        let c = Pager(self.el(sys::XTK_CTRL_PAGER, &raw const sys::flux_ctrl_pager));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Pager<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
     pub fn display(self, v: PagerDisplayMode) -> Self {
-        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Val::Enum(v as u32));
         self
     }
     pub fn first(self, v: PagerButtonVis) -> Self {
-        self.0.prop(sys::XTK_PROP_FIRST_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FIRST_BUTTON, Val::Enum(v as u32));
         self
     }
     pub fn prev(self, v: PagerButtonVis) -> Self {
-        self.0.prop(sys::XTK_PROP_PREVIOUS_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PREVIOUS_BUTTON, Val::Enum(v as u32));
         self
     }
     pub fn next(self, v: PagerButtonVis) -> Self {
-        self.0.prop(sys::XTK_PROP_NEXT_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_NEXT_BUTTON, Val::Enum(v as u32));
         self
     }
     pub fn last(self, v: PagerButtonVis) -> Self {
-        self.0.prop(sys::XTK_PROP_LAST_BUTTON, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_LAST_BUTTON, Val::Enum(v as u32));
         self
     }
-    pub fn prefix(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_PREFIX, Value::Str(v.into()));
+    pub fn prefix(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_PREFIX, v.as_ref());
         self
     }
-    pub fn suffix(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_SUFFIX, Value::Str(v.into()));
+    pub fn suffix(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_SUFFIX, v.as_ref());
         self
     }
     pub fn hideends(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_HIDE_ENDS, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_HIDE_ENDS, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Pager<'ui, A>> for El<'ui, A> {
-    fn from(b: Pager<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Pager<'ui, M>> for El<'ui, M> {
+    fn from(c: Pager<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Splitview<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn splitview(&'ui self) -> Splitview<'ui, A> {
-        Splitview(self.el(sys::XTK_CTRL_SPLITVIEW, &raw const sys::flux_ctrl_splitview))
+impl<'ui, M: 'static> Kids<'ui, M> for Pager<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Splitview<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Splitview<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn splitview(&self) -> Splitview<'ui, M> {
+        let c = Splitview(self.el(sys::XTK_CTRL_SPLITVIEW, &raw const sys::flux_ctrl_splitview));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Splitview<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn display(self, v: SplitViewDisplayMode) -> Self {
-        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Val::Enum(v as u32));
         self
     }
     pub fn placement(self, v: SplitViewPanePlacement) -> Self {
-        self.0.prop(sys::XTK_PROP_PANE_PLACEMENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_PANE_PLACEMENT, Val::Enum(v as u32));
         self
     }
-    pub fn openlen(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN_PANE_LENGTH, Value::F32(v));
+    pub fn openlen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN_PANE_LENGTH, Val::F32(v.f32()));
         self
     }
-    pub fn compactlen(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_COMPACT_PANE_LENGTH, Value::F32(v));
+    pub fn compactlen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_COMPACT_PANE_LENGTH, Val::F32(v.f32()));
         self
     }
-    pub fn on_open(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_OPEN, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Splitview<'ui, A>> for El<'ui, A> {
-    fn from(b: Splitview<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Splitview<'ui, M>> for El<'ui, M> {
+    fn from(c: Splitview<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Splitpane<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn splitpane(&'ui self) -> Splitpane<'ui, A> {
-        Splitpane(self.el(sys::XTK_CTRL_SPLITPANE, &raw const sys::flux_ctrl_splitpane))
+impl<'ui, M: 'static> Kids<'ui, M> for Splitview<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Splitpane<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Splitpane<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn splitpane(&self) -> Splitpane<'ui, M> {
+        let c = Splitpane(self.el(sys::XTK_CTRL_SPLITPANE, &raw const sys::flux_ctrl_splitpane));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Splitpane<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Splitpane<'ui, A>> for El<'ui, A> {
-    fn from(b: Splitpane<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Splitpane<'ui, M>> for El<'ui, M> {
+    fn from(c: Splitpane<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Splitbody<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn splitbody(&'ui self) -> Splitbody<'ui, A> {
-        Splitbody(self.el(sys::XTK_CTRL_SPLITBODY, &raw const sys::flux_ctrl_splitbody))
+impl<'ui, M: 'static> Kids<'ui, M> for Splitpane<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Splitbody<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Splitbody<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn splitbody(&self) -> Splitbody<'ui, M> {
+        let c = Splitbody(self.el(sys::XTK_CTRL_SPLITBODY, &raw const sys::flux_ctrl_splitbody));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Splitbody<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
     pub fn items(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ALIGN_ITEMS, Val::Enum(v as u32));
         self
     }
     pub fn justify(self, v: FlexJustify) -> Self {
-        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_JUSTIFY_CONTENT, Val::Enum(v as u32));
         self
     }
-    pub fn gap(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GAP, Value::F32(v));
+    pub fn gap(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
-    pub fn pl(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Value::F32(v));
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn pt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_TOP, Value::F32(v));
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn pr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Value::F32(v));
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn pb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Value::F32(v));
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
     pub fn fill(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FILL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FILL, Val::Bool(v));
         self
     }
     pub fn fitw(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_WIDTH, Val::Bool(v));
         self
     }
     pub fn fith(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FIT_HEIGHT, Val::Bool(v));
         self
     }
     pub fn wrap(self, v: FlexWrap) -> Self {
-        self.0.prop(sys::XTK_PROP_WRAP, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_WRAP, Val::Enum(v as u32));
         self
     }
     pub fn drop(self, v: DropOperation) -> Self {
-        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DROP_OPERATION, Val::Enum(v as u32));
         self
     }
-    pub fn dragtext(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_TEXT, Value::Str(v.into()));
+    pub fn dragtext(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_TEXT, v.as_ref());
         self
     }
-    pub fn dragfiles(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_DRAG_FILES, Value::Str(v.into()));
+    pub fn dragfiles(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DRAG_FILES, v.as_ref());
         self
     }
     pub fn flow(self, v: Direction) -> Self {
-        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_draghover(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_HOVER, Handler::Bool(f));
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dropfiles(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_FILES, Handler::Str(f));
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn on_droptext(self, f: fn(String) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DROP_TEXT, Handler::Str(f));
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_dragcompleted(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_draghover(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_HOVER, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_dropfiles(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_FILES, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_droptext(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DROP_TEXT, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Splitbody<'ui, A>> for El<'ui, A> {
-    fn from(b: Splitbody<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Splitbody<'ui, M>> for El<'ui, M> {
+    fn from(c: Splitbody<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Titlebar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn titlebar(&'ui self) -> Titlebar<'ui, A> {
-        Titlebar(self.el(sys::XTK_CTRL_TITLEBAR, &raw const sys::flux_ctrl_titlebar))
+impl<'ui, M: 'static> Kids<'ui, M> for Splitbody<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Titlebar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Titlebar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn titlebar(&self, text: impl AsRef<str>) -> Titlebar<'ui, M> {
+        let c = Titlebar(self.el(sys::XTK_CTRL_TITLEBAR, &raw const sys::flux_ctrl_titlebar));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Titlebar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn subtitle(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_SUBTITLE, v.as_ref());
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn subtitle(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_SUBTITLE, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn showback(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SHOW_BACK, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SHOW_BACK, Val::Bool(v));
         self
     }
     pub fn backdisabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_BACK_DISABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_BACK_DISABLED, Val::Bool(v));
         self
     }
     pub fn showtoggle(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SHOW_PANE_TOGGLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SHOW_PANE_TOGGLE, Val::Bool(v));
         self
     }
     pub fn integrate(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_INTEGRATE_WINDOW, Value::Bool(v));
-        self
-    }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
-        self
-    }
-    pub fn on_toggle(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_TOGGLE, Handler::Bool(f));
-        self
-    }
-}
-
-impl<'ui, A: App> From<Titlebar<'ui, A>> for El<'ui, A> {
-    fn from(b: Titlebar<'ui, A>) -> Self {
-        b.0
-    }
-}
-
-pub struct Scrollbar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn scrollbar(&'ui self) -> Scrollbar<'ui, A> {
-        Scrollbar(self.el(sys::XTK_CTRL_SCROLLBAR, &raw const sys::flux_ctrl_scrollbar))
-    }
-}
-
-impl<'ui, A: App> Scrollbar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
-        self
-    }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
-        self
-    }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
-        for kid in kids {
-            self.0.child(kid);
-        }
-        self
-    }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
-        self
-    }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
-        self
-    }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
-        self
-    }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
-        self
-    }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
-        self
-    }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
-        self
-    }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
-        self
-    }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
-        self
-    }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+        self.0.prop(sys::XTK_PROP_INTEGRATE_WINDOW, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Titlebar<'ui, M>> for El<'ui, M> {
+    fn from(c: Titlebar<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Titlebar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Scrollbar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn scrollbar(&self) -> Scrollbar<'ui, M> {
+        let c = Scrollbar(self.el(sys::XTK_CTRL_SCROLLBAR, &raw const sys::flux_ctrl_scrollbar));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Scrollbar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_ORIENTATION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
     }
-    pub fn min(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_F64, Value::F64(v));
+    pub fn min(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_F64, Val::F64(v.f64()));
         self
     }
-    pub fn max(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_F64, Value::F64(v));
+    pub fn max(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_F64, Val::F64(v.f64()));
         self
     }
-    pub fn value(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_VALUE_F64, Value::F64(v));
+    pub fn value(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VALUE_F64, Val::F64(v.f64()));
         self
     }
-    pub fn viewport(self, v: f64) -> Self {
-        self.0.prop(sys::XTK_PROP_VIEWPORT_SIZE, Value::F64(v));
+    pub fn viewport(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_VIEWPORT_SIZE, Val::F64(v.f64()));
         self
     }
-    pub fn smallchange(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SMALL_CHANGE, Value::F32(v));
+    pub fn smallchange(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SMALL_CHANGE, Val::F32(v.f32()));
         self
     }
-    pub fn largechange(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_LARGE_CHANGE, Value::F32(v));
+    pub fn largechange(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LARGE_CHANGE, Val::F32(v.f32()));
         self
     }
     pub fn indicator(self, v: ScrollBarIndicator) -> Self {
-        self.0.prop(sys::XTK_PROP_INDICATOR_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_INDICATOR_MODE, Val::Enum(v as u32));
         self
     }
-    pub fn on_change(self, f: fn(f64) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_F64, Handler::F64(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(f64) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_F64, move |p| f(payload::f64_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Scrollbar<'ui, A>> for El<'ui, A> {
-    fn from(b: Scrollbar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Scrollbar<'ui, M>> for El<'ui, M> {
+    fn from(c: Scrollbar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Looping<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn looping(&'ui self) -> Looping<'ui, A> {
-        Looping(self.el(sys::XTK_CTRL_LOOPING, &raw const sys::flux_ctrl_looping))
+impl<'ui, M: 'static> Kids<'ui, M> for Scrollbar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Looping<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Looping<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn looping(&self) -> Looping<'ui, M> {
+        let c = Looping(self.el(sys::XTK_CTRL_LOOPING, &raw const sys::flux_ctrl_looping));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Looping<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn nitem(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
         self
     }
     pub fn sel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
-    pub fn itemh(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Value::F32(v));
+    pub fn itemh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn itemw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Value::F32(v));
+    pub fn itemw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn loop_(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SHOULD_LOOP, Value::Bool(v));
+    pub fn wrap(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SHOULD_LOOP, Val::Bool(v));
         self
     }
-    pub fn on_select(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_SELECT, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
+        self.0.model(|_| Model::Strings(items.into_iter().map(|s| s.as_ref().to_owned()).collect()));
         self
     }
 }
 
-impl<'ui, A: App> From<Looping<'ui, A>> for El<'ui, A> {
-    fn from(b: Looping<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Looping<'ui, M>> for El<'ui, M> {
+    fn from(c: Looping<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Datepicker<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn datepicker(&'ui self) -> Datepicker<'ui, A> {
-        Datepicker(self.el(sys::XTK_CTRL_DATEPICKER, &raw const sys::flux_ctrl_datepicker))
+impl<'ui, M: 'static> Kids<'ui, M> for Looping<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Datepicker<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Datepicker<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn datepicker(&self) -> Datepicker<'ui, M> {
+        let c = Datepicker(self.el(sys::XTK_CTRL_DATEPICKER, &raw const sys::flux_ctrl_datepicker));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Datepicker<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn header(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_HEADER, Value::Str(v.into()));
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
         self
     }
     pub fn date(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_DATE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_DATE, Val::I32(v));
         self
     }
     pub fn minyear(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_YEAR, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MIN_YEAR, Val::I32(v));
         self
     }
     pub fn maxyear(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_YEAR, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MAX_YEAR, Val::I32(v));
         self
     }
-    pub fn on_value(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Datepicker<'ui, A>> for El<'ui, A> {
-    fn from(b: Datepicker<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Datepicker<'ui, M>> for El<'ui, M> {
+    fn from(c: Datepicker<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Timepicker<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn timepicker(&'ui self) -> Timepicker<'ui, A> {
-        Timepicker(self.el(sys::XTK_CTRL_TIMEPICKER, &raw const sys::flux_ctrl_timepicker))
+impl<'ui, M: 'static> Kids<'ui, M> for Datepicker<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Timepicker<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Timepicker<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn timepicker(&self) -> Timepicker<'ui, M> {
+        let c = Timepicker(self.el(sys::XTK_CTRL_TIMEPICKER, &raw const sys::flux_ctrl_timepicker));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Timepicker<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
-    pub fn header(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_HEADER, Value::Str(v.into()));
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
         self
     }
     pub fn time(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_TIME, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_TIME, Val::I32(v));
         self
     }
     pub fn clock(self, v: Clock) -> Self {
-        self.0.prop(sys::XTK_PROP_CLOCK, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_CLOCK, Val::Enum(v as u32));
         self
     }
     pub fn step(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MINUTE_INCREMENT, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MINUTE_INCREMENT, Val::I32(v));
         self
     }
-    pub fn on_value(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Timepicker<'ui, A>> for El<'ui, A> {
-    fn from(b: Timepicker<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Timepicker<'ui, M>> for El<'ui, M> {
+    fn from(c: Timepicker<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Calendar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn calendar(&'ui self) -> Calendar<'ui, A> {
-        Calendar(self.el(sys::XTK_CTRL_CALENDAR, &raw const sys::flux_ctrl_calendar))
+impl<'ui, M: 'static> Kids<'ui, M> for Timepicker<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Calendar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Calendar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn calendar(&self) -> Calendar<'ui, M> {
+        let c = Calendar(self.el(sys::XTK_CTRL_CALENDAR, &raw const sys::flux_ctrl_calendar));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Calendar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn date(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_DATE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_DATE, Val::I32(v));
         self
     }
     pub fn mode(self, v: CalendarMode) -> Self {
-        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
     pub fn mindate(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_DATE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MIN_DATE, Val::I32(v));
         self
     }
     pub fn maxdate(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_DATE, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_MAX_DATE, Val::I32(v));
         self
     }
     pub fn firstday(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_FIRST_DAY, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_FIRST_DAY, Val::I32(v));
         self
     }
-    pub fn on_date(self, f: fn(i32, bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_DATE_SELECT, Handler::IndexBool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_date(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DATE_SELECT, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
         self
     }
 }
 
-impl<'ui, A: App> From<Calendar<'ui, A>> for El<'ui, A> {
-    fn from(b: Calendar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Calendar<'ui, M>> for El<'ui, M> {
+    fn from(c: Calendar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Colorpicker<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn colorpicker(&'ui self) -> Colorpicker<'ui, A> {
-        Colorpicker(self.el(sys::XTK_CTRL_COLORPICKER, &raw const sys::flux_ctrl_colorpicker))
+impl<'ui, M: 'static> Kids<'ui, M> for Calendar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Colorpicker<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Colorpicker<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn colorpicker(&self) -> Colorpicker<'ui, M> {
+        let c = Colorpicker(self.el(sys::XTK_CTRL_COLORPICKER, &raw const sys::flux_ctrl_colorpicker));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Colorpicker<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn color(self, v: u32) -> Self {
-        self.0.prop(sys::XTK_PROP_COLOR, Value::Color(v));
+        self.0.prop(sys::XTK_PROP_COLOR, Val::Color(v));
         self
     }
     pub fn alpha(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ALPHA_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ALPHA_ENABLED, Val::Bool(v));
         self
     }
     pub fn morebutton(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_MORE_BUTTON_VISIBLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_MORE_BUTTON_VISIBLE, Val::Bool(v));
         self
     }
     pub fn spectrum(self, v: Spectrum) -> Self {
-        self.0.prop(sys::XTK_PROP_SPECTRUM, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SPECTRUM, Val::Enum(v as u32));
         self
     }
-    pub fn on_value(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, Handler::I32(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Colorpicker<'ui, A>> for El<'ui, A> {
-    fn from(b: Colorpicker<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Colorpicker<'ui, M>> for El<'ui, M> {
+    fn from(c: Colorpicker<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Colheader<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn colheader(&'ui self) -> Colheader<'ui, A> {
-        Colheader(self.el(sys::XTK_CTRL_COLHEADER, &raw const sys::flux_ctrl_colheader))
+impl<'ui, M: 'static> Kids<'ui, M> for Colorpicker<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Colheader<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Colheader<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn colheader(&self) -> Colheader<'ui, M> {
+        let c = Colheader(self.el(sys::XTK_CTRL_COLHEADER, &raw const sys::flux_ctrl_colheader));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Colheader<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Colheader<'ui, A>> for El<'ui, A> {
-    fn from(b: Colheader<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Colheader<'ui, M>> for El<'ui, M> {
+    fn from(c: Colheader<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Colitem<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn colitem(&'ui self) -> Colitem<'ui, A> {
-        Colitem(self.el(sys::XTK_CTRL_COLITEM, &raw const sys::flux_ctrl_colitem))
+impl<'ui, M: 'static> Kids<'ui, M> for Colheader<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Colitem<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Colitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn colitem(&self, text: impl AsRef<str>) -> Colitem<'ui, M> {
+        let c = Colitem(self.el(sys::XTK_CTRL_COLITEM, &raw const sys::flux_ctrl_colitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Colitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn minw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MIN_WIDTH, Value::F32(v));
+    pub fn minw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn maxw(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MAX_WIDTH, Value::F32(v));
+    pub fn maxw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn align(self, v: TextAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Value::Enum(v as u32));
+    pub fn textalign(self, v: TextAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn resizable(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_RESIZABLE, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_RESIZABLE, Val::Bool(v));
         self
     }
     pub fn sort(self, v: SortDirection) -> Self {
-        self.0.prop(sys::XTK_PROP_SORT_DIRECTION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_SORT_DIRECTION, Val::Enum(v as u32));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
-    pub fn on_resize(self, f: fn(f32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_RESIZE, Handler::F32(f));
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
-    pub fn on_fit(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_FIT, Handler::Value(msg));
+    pub fn on_resize(self, f: impl Fn(f32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_RESIZE, move |p| f(payload::f32_(p)));
         self
     }
-    pub fn on_reorder(self, f: fn(i32) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_REORDER, Handler::I32(f));
+    pub fn on_fit(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_FIT, msg);
+        self
+    }
+    pub fn on_reorder(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_REORDER, move |p| f(payload::i32_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Colitem<'ui, A>> for El<'ui, A> {
-    fn from(b: Colitem<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Colitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Colitem<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Commandbar<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn commandbar(&'ui self) -> Commandbar<'ui, A> {
-        Commandbar(self.el(sys::XTK_CTRL_COMMANDBAR, &raw const sys::flux_ctrl_commandbar))
+impl<'ui, M: 'static> Kids<'ui, M> for Colitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Commandbar<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Commandbar<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn commandbar(&self) -> Commandbar<'ui, M> {
+        let c = Commandbar(self.el(sys::XTK_CTRL_COMMANDBAR, &raw const sys::flux_ctrl_commandbar));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Commandbar<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn open(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_OPEN, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn sticky(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_IS_STICKY, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_IS_STICKY, Val::Bool(v));
         self
     }
     pub fn mode(self, v: AppBarMode) -> Self {
-        self.0.prop(sys::XTK_PROP_CLOSED_DISPLAY_MODE, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_CLOSED_DISPLAY_MODE, Val::Enum(v as u32));
         self
     }
     pub fn labels(self, v: LabelPosition) -> Self {
-        self.0.prop(sys::XTK_PROP_DEFAULT_LABEL_POSITION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_DEFAULT_LABEL_POSITION, Val::Enum(v as u32));
         self
     }
     pub fn more(self, v: OverflowButton) -> Self {
-        self.0.prop(sys::XTK_PROP_OVERFLOW_BUTTON_VISIBILITY, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_OVERFLOW_BUTTON_VISIBILITY, Val::Enum(v as u32));
         self
     }
     pub fn dynamic(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW, Val::Bool(v));
         self
     }
-    pub fn on_open(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_OPEN, Handler::Bool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Commandbar<'ui, A>> for El<'ui, A> {
-    fn from(b: Commandbar<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Commandbar<'ui, M>> for El<'ui, M> {
+    fn from(c: Commandbar<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Appbarbutton<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn appbarbutton(&'ui self) -> Appbarbutton<'ui, A> {
-        Appbarbutton(self.el(sys::XTK_CTRL_APPBARBUTTON, &raw const sys::flux_ctrl_appbarbutton))
+impl<'ui, M: 'static> Kids<'ui, M> for Commandbar<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Appbarbutton<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Appbarbutton<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn appbarbutton(&self, text: impl AsRef<str>) -> Appbarbutton<'ui, M> {
+        let c = Appbarbutton(self.el(sys::XTK_CTRL_APPBARBUTTON, &raw const sys::flux_ctrl_appbarbutton));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Appbarbutton<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn labelpos(self, v: ElementLabel) -> Self {
-        self.0.prop(sys::XTK_PROP_LABEL_POSITION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_LABEL_POSITION, Val::Enum(v as u32));
         self
     }
-    pub fn accel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ACCELERATOR_TEXT, Value::Str(v.into()));
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn secondary(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SECONDARY, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SECONDARY, Val::Bool(v));
         self
     }
     pub fn order(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
         self
     }
-    pub fn on_invoke(self, msg: A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_INVOKE, Handler::Value(msg));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
 }
 
-impl<'ui, A: App> From<Appbarbutton<'ui, A>> for El<'ui, A> {
-    fn from(b: Appbarbutton<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Appbarbutton<'ui, M>> for El<'ui, M> {
+    fn from(c: Appbarbutton<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Appbartoggle<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn appbartoggle(&'ui self) -> Appbartoggle<'ui, A> {
-        Appbartoggle(self.el(sys::XTK_CTRL_APPBARTOGGLE, &raw const sys::flux_ctrl_appbartoggle))
+impl<'ui, M: 'static> Kids<'ui, M> for Appbarbutton<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Appbartoggle<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Appbartoggle<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn appbartoggle(&self, text: impl AsRef<str>) -> Appbartoggle<'ui, M> {
+        let c = Appbartoggle(self.el(sys::XTK_CTRL_APPBARTOGGLE, &raw const sys::flux_ctrl_appbartoggle));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Appbartoggle<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn text(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TEXT, Value::Str(v.into()));
-        self
-    }
-    pub fn icon(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
     pub fn enabled(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_ENABLED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn labelpos(self, v: ElementLabel) -> Self {
-        self.0.prop(sys::XTK_PROP_LABEL_POSITION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_LABEL_POSITION, Val::Enum(v as u32));
         self
     }
-    pub fn accel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ACCELERATOR_TEXT, Value::Str(v.into()));
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn checked(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_CHECKED, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
         self
     }
     pub fn secondary(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SECONDARY, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SECONDARY, Val::Bool(v));
         self
     }
     pub fn order(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
         self
     }
-    pub fn on_change(self, f: fn(bool) -> A::Msg) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, Handler::Bool(f));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
         self
     }
 }
 
-impl<'ui, A: App> From<Appbartoggle<'ui, A>> for El<'ui, A> {
-    fn from(b: Appbartoggle<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Appbartoggle<'ui, M>> for El<'ui, M> {
+    fn from(c: Appbartoggle<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Appbarsep<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn appbarsep(&'ui self) -> Appbarsep<'ui, A> {
-        Appbarsep(self.el(sys::XTK_CTRL_APPBARSEP, &raw const sys::flux_ctrl_appbarsep))
+impl<'ui, M: 'static> Kids<'ui, M> for Appbartoggle<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Appbarsep<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Appbarsep<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn appbarsep(&self) -> Appbarsep<'ui, M> {
+        let c = Appbarsep(self.el(sys::XTK_CTRL_APPBARSEP, &raw const sys::flux_ctrl_appbarsep));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Appbarsep<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
-        self
-    }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
     pub fn secondary(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_SECONDARY, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_SECONDARY, Val::Bool(v));
         self
     }
     pub fn order(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Appbarsep<'ui, A>> for El<'ui, A> {
-    fn from(b: Appbarsep<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Appbarsep<'ui, M>> for El<'ui, M> {
+    fn from(c: Appbarsep<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Groupheader<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn groupheader(&'ui self) -> Groupheader<'ui, A> {
-        Groupheader(self.el(sys::XTK_CTRL_GROUPHEADER, &raw const sys::flux_ctrl_groupheader))
+impl<'ui, M: 'static> Kids<'ui, M> for Appbarsep<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Groupheader<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Groupheader<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn groupheader(&self) -> Groupheader<'ui, M> {
+        let c = Groupheader(self.el(sys::XTK_CTRL_GROUPHEADER, &raw const sys::flux_ctrl_groupheader));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Groupheader<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
         self
     }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Groupheader<'ui, A>> for El<'ui, A> {
-    fn from(b: Groupheader<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Groupheader<'ui, M>> for El<'ui, M> {
+    fn from(c: Groupheader<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Navslot<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn navslot(&'ui self) -> Navslot<'ui, A> {
-        Navslot(self.el(sys::XTK_CTRL_NAVSLOT, &raw const sys::flux_ctrl_navslot))
+impl<'ui, M: 'static> Kids<'ui, M> for Groupheader<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Navslot<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Navslot<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn navslot(&self) -> Navslot<'ui, M> {
+        let c = Navslot(self.el(sys::XTK_CTRL_NAVSLOT, &raw const sys::flux_ctrl_navslot));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Navslot<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
     pub fn slot(self, v: NavSlot) -> Self {
-        self.0.prop(sys::XTK_PROP_NAV_SLOT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
+        self
+    }
+    pub fn titleslot(self, v: TitleBarSlot) -> Self {
+        self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
         self
     }
 }
 
-impl<'ui, A: App> From<Navslot<'ui, A>> for El<'ui, A> {
-    fn from(b: Navslot<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Navslot<'ui, M>> for El<'ui, M> {
+    fn from(c: Navslot<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Frame<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn frame(&'ui self) -> Frame<'ui, A> {
-        Frame(self.el(sys::XTK_CTRL_FRAME, &raw const sys::flux_ctrl_frame))
+impl<'ui, M: 'static> Kids<'ui, M> for Navslot<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Frame<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Frame<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn frame(&self) -> Frame<'ui, M> {
+        let c = Frame(self.el(sys::XTK_CTRL_FRAME, &raw const sys::flux_ctrl_frame));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Frame<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn shrink(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_SHRINK, Value::F32(v));
+    pub fn shrink(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SHRINK, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
     pub fn transition(self, v: NavTransitionKind) -> Self {
-        self.0.prop(sys::XTK_PROP_FRAME_TRANSITION, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FRAME_TRANSITION, Val::Enum(v as u32));
         self
     }
     pub fn is_back(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_FRAME_BACK, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_FRAME_BACK, Val::Bool(v));
         self
     }
     pub fn page_key(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_FRAME_PAGE_KEY, Value::I32(v));
+        self.0.prop(sys::XTK_PROP_FRAME_PAGE_KEY, Val::I32(v));
         self
     }
 }
 
-impl<'ui, A: App> From<Frame<'ui, A>> for El<'ui, A> {
-    fn from(b: Frame<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Frame<'ui, M>> for El<'ui, M> {
+    fn from(c: Frame<'ui, M>) -> Self {
+        c.0
     }
 }
 
-pub struct Fonticon<'ui, A: App>(pub(crate) El<'ui, A>);
-
-impl<'ui, A: App> Ui<'ui, A> {
-    pub fn fonticon(&'ui self) -> Fonticon<'ui, A> {
-        Fonticon(self.el(sys::XTK_CTRL_FONTICON, &raw const sys::flux_ctrl_fonticon))
+impl<'ui, M: 'static> Kids<'ui, M> for Frame<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
     }
 }
 
-impl<'ui, A: App> Fonticon<'ui, A> {
-    pub fn key(self, key: u64) -> Self {
-        self.0.key(key);
+pub struct Fonticon<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn fonticon(&self, text: impl AsRef<str>) -> Fonticon<'ui, M> {
+        let c = Fonticon(self.el(sys::XTK_CTRL_FONTICON, &raw const sys::flux_ctrl_fonticon));
+        c.0.text(sys::XTK_PROP_ICON, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Fonticon<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
         self
     }
-    pub fn child(self, child: impl Into<El<'ui, A>>) -> Self {
-        self.0.child(child.into());
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
         self
     }
-    pub fn children<I: IntoIterator<Item = El<'ui, A>>>(self, kids: I) -> Self {
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
-            self.0.child(kid);
+            kid.attach(&self.0);
         }
         self
     }
-    pub fn w(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_WIDTH, Value::F32(v));
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
         self
     }
-    pub fn h(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_HEIGHT, Value::F32(v));
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn grow(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_GROW, Value::F32(v));
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
         self
     }
-    pub fn self_(self, v: FlexAlign) -> Self {
-        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Value::Enum(v as u32));
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
         self
     }
-    pub fn ml(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Value::F32(v));
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self
     }
-    pub fn mt(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Value::F32(v));
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
         self
     }
-    pub fn mr(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Value::F32(v));
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
         self
     }
-    pub fn mb(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Value::F32(v));
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
         self
     }
-    pub fn tip(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_TOOLTIP, Value::Str(v.into()));
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
-    pub fn aname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_NAME, Value::Str(v.into()));
+    pub fn fontfamily(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_FONT_FAMILY, v.as_ref());
         self
     }
-    pub fn aid(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ID, Value::Str(v.into()));
-        self
-    }
-    pub fn ahelp(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HELP, Value::Str(v.into()));
-        self
-    }
-    pub fn adesc(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIPTION, Value::Str(v.into()));
-        self
-    }
-    pub fn astatus(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_STATUS, Value::Str(v.into()));
-        self
-    }
-    pub fn aitem(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ITEM_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn actype(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROL_TYPE, Value::Str(v.into()));
-        self
-    }
-    pub fn aaccel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCELERATOR, Value::Str(v.into()));
-        self
-    }
-    pub fn akey(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_ACCESS_KEY, Value::Str(v.into()));
-        self
-    }
-    pub fn alandmark(self, v: Landmark) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK, Value::Enum(v as u32));
-        self
-    }
-    pub fn alandname(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LANDMARK_NAME, Value::Str(v.into()));
-        self
-    }
-    pub fn alive(self, v: LiveSetting) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LIVE, Value::Enum(v as u32));
-        self
-    }
-    pub fn aheading(self, v: HeadingLevel) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_HEADING, Value::Enum(v as u32));
-        self
-    }
-    pub fn aview(self, v: AccessView) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_VIEW, Value::Enum(v as u32));
-        self
-    }
-    pub fn arequired(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_REQUIRED, Value::Bool(v));
-        self
-    }
-    pub fn avalid(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DATA_VALID, Value::Bool(v));
-        self
-    }
-    pub fn aperipheral(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_PERIPHERAL, Value::Bool(v));
-        self
-    }
-    pub fn adialog(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DIALOG, Value::Bool(v));
-        self
-    }
-    pub fn apos(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_POSITION, Value::I32(v));
-        self
-    }
-    pub fn asize(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_SIZE, Value::I32(v));
-        self
-    }
-    pub fn alevel(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LEVEL, Value::I32(v));
-        self
-    }
-    pub fn aculture(self, v: i32) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CULTURE, Value::I32(v));
-        self
-    }
-    pub fn alabel(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_LABELED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn adescribed(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_DESCRIBED_BY, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsto(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_TO, Value::Str(v.into()));
-        self
-    }
-    pub fn aflowsfrom(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_FLOWS_FROM, Value::Str(v.into()));
-        self
-    }
-    pub fn acontrols(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_A11Y_CONTROLLED, Value::Str(v.into()));
-        self
-    }
-    pub fn glyph(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_ICON, Value::Str(v.into()));
-        self
-    }
-    pub fn fontfamily(self, v: &str) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_FAMILY, Value::Str(v.into()));
-        self
-    }
-    pub fn fontsize(self, v: f32) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_SIZE, Value::F32(v));
+    pub fn fontsize(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_FONT_SIZE, Val::F32(v.f32()));
         self
     }
     pub fn fontweight(self, v: FontWeight) -> Self {
-        self.0.prop(sys::XTK_PROP_FONT_WEIGHT, Value::Enum(v as u32));
+        self.0.prop(sys::XTK_PROP_FONT_WEIGHT, Val::Enum(v as u32));
         self
     }
     pub fn fg(self, v: u32) -> Self {
-        self.0.prop(sys::XTK_PROP_FOREGROUND, Value::Color(v));
+        self.0.prop(sys::XTK_PROP_FOREGROUND, Val::Color(v));
         self
     }
     pub fn mirrorrtl(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_MIRROR_RTL, Value::Bool(v));
+        self.0.prop(sys::XTK_PROP_MIRROR_RTL, Val::Bool(v));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
         self
     }
 }
 
-impl<'ui, A: App> From<Fonticon<'ui, A>> for El<'ui, A> {
-    fn from(b: Fonticon<'ui, A>) -> Self {
-        b.0
+impl<'ui, M: 'static> From<Fonticon<'ui, M>> for El<'ui, M> {
+    fn from(c: Fonticon<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Fonticon<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn row(&self) -> Container<'ui, M> {
+        let c = Container(self.el(sys::XTK_CTRL_CONTAINER, &raw const sys::flux_ctrl_container));
+        c.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(sys::XTK_STACK_ROW as u32));
+        c.0.prop(sys::XTK_PROP_FILL, Val::Bool(false));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn column(&self) -> Container<'ui, M> {
+        let c = Container(self.el(sys::XTK_CTRL_CONTAINER, &raw const sys::flux_ctrl_container));
+        c.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(sys::XTK_STACK_COLUMN as u32));
+        c.0.prop(sys::XTK_PROP_FILL, Val::Bool(false));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn iconbutton(&self) -> Button<'ui, M> {
+        let c = Button(self.el(sys::XTK_CTRL_BUTTON, &raw const sys::flux_ctrl_button));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn icontoggle(&self) -> Toggle<'ui, M> {
+        let c = Toggle(self.el(sys::XTK_CTRL_TOGGLE, &raw const sys::flux_ctrl_toggle));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn iconappbarbutton(&self) -> Appbarbutton<'ui, M> {
+        let c = Appbarbutton(self.el(sys::XTK_CTRL_APPBARBUTTON, &raw const sys::flux_ctrl_appbarbutton));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn iconappbartoggle(&self) -> Appbartoggle<'ui, M> {
+        let c = Appbartoggle(self.el(sys::XTK_CTRL_APPBARTOGGLE, &raw const sys::flux_ctrl_appbartoggle));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn menusep(&self) -> Menuitem<'ui, M> {
+        Menuitem(self.el(sys::XTK_CTRL_MENUITEM, &raw const sys::flux_ctrl_menuitem))
     }
 }

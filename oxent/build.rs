@@ -2,7 +2,7 @@ use std::env;
 use std::path::PathBuf;
 use std::process::Command;
 
-const RUNTIME_SOURCES: &[&str] = &["src/lib.rs", "src/reconcile.rs", "src/ffi.rs", "src/hot.rs"];
+const RUNTIME_SOURCES: &[&str] = &["src/lib.rs", "src/reconcile.rs", "src/ffi.rs", "src/hot.rs", "src/ui.rs"];
 
 fn main() {
     let rustc = env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
@@ -31,4 +31,14 @@ fn main() {
         .and_then(|n| n.to_str())
         .unwrap_or("release");
     println!("cargo:rustc-env=OXENT_PROFILE={profile}");
+
+    println!("cargo:rerun-if-env-changed=OXENT_HOT_EXAMPLE");
+    let example = env::var("OXENT_HOT_EXAMPLE").unwrap_or_else(|_| "counter".into());
+    println!("cargo:rustc-env=OXENT_HOT_EXAMPLE={example}");
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-examples=/SUBSYSTEM:WINDOWS");
+        println!("cargo:rustc-link-arg-examples=/ENTRY:mainCRTStartup");
+    } else {
+        println!("cargo:rustc-link-arg-examples=-Wl,--subsystem,windows");
+    }
 }

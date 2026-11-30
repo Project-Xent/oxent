@@ -1,6 +1,4 @@
-#![windows_subsystem = "windows"]
-
-use oxent::{App, ButtonStyle, El, FlexAlign, FontWeight, StackDirection, Ui, Window};
+use oxent::{App, ButtonStyle, El, FlexAlign, FontWeight, Ui, Window};
 
 #[derive(Clone)]
 enum Msg {
@@ -25,28 +23,16 @@ impl App for Counter {
         }
     }
 
-    fn view<'ui>(&'ui self, ui: &'ui Ui<'ui, Self>) -> El<'ui, Self> {
-        let buttons = ui
-            .container()
-            .dir(StackDirection::Row)
-            .gap(8.0)
-            .items(FlexAlign::Center)
-            .child(ui.button().text("−").w(48.0).on_invoke(Msg::Dec))
-            .child(ui.button().text("+").w(48.0).style(ButtonStyle::Accent).on_invoke(Msg::Inc))
-            .child(ui.button().text("Reset").style(ButtonStyle::Subtle).on_invoke(Msg::Reset));
-        ui.container()
-            .dir(StackDirection::Column)
-            .grow(1.0)
-            .gap(16.0)
-            .pl(32.0)
-            .pt(32.0)
-            .pr(32.0)
-            .pb(32.0)
-            .items(FlexAlign::Start)
-            .child(ui.text().text("Counter").fontsize(28.0).fontweight(FontWeight::SemiBold))
-            .child(ui.text().text(&format!("Value: {}", self.n)).fontsize(20.0))
-            .child(buttons)
-            .into()
+    fn view<'ui>(&'ui self, ui: &Ui<'ui, Msg>) -> impl Into<El<'ui, Msg>> {
+        ui.column().grow(1).gap(16).p(32).items(FlexAlign::Start).children((
+            ui.text("Counter").fontsize(28).fontweight(FontWeight::SemiBold),
+            ui.text(format!("Value: {}", self.n)).fontsize(20),
+            ui.row().gap(8).items(FlexAlign::Center).children((
+                ui.button("−").w(48).on_invoke(Msg::Dec),
+                ui.button("+").w(48).style(ButtonStyle::Accent).on_invoke(Msg::Inc),
+                ui.button("Reset").style(ButtonStyle::Subtle).on_invoke(Msg::Reset),
+            )),
+        ))
     }
 }
 

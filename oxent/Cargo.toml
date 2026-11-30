@@ -15,20 +15,7 @@ oxent-sys = { path = "../oxent-sys", version = "=0.4.0" }
 oxent-macros = { path = "../oxent-macros", version = "=0.4.0" }
 
 [[example]]
-name = "counter"
-
-[[example]]
-name = "counter_view"
-path = "examples/counter.rs"
-crate-type = ["cdylib"]
-required-features = ["hot"]
-
-[[example]]
-name = "virtual_list"
-
-[[example]]
-name = "virtual_list_view"
-path = "examples/virtual_list.rs"
+name = "hot_view"
 crate-type = ["cdylib"]
 required-features = ["hot"]
 
