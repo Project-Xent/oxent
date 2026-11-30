@@ -19,6 +19,7 @@ impl Default for State {
 pub enum Msg {
     Select(i32),
     Close(i32),
+    Move(i32, i32),
     Add,
 }
 
@@ -46,6 +47,28 @@ fn close_tab(s: &mut State, index: usize) {
     s.sel = sel;
 }
 
+fn selection_after_move(sel: i32, from: i32, to: i32) -> i32 {
+    if sel == from {
+        return to;
+    }
+    if from < sel && sel <= to {
+        return sel - 1;
+    }
+    if to <= sel && sel < from {
+        return sel + 1;
+    }
+    sel
+}
+
+fn move_tab(s: &mut State, from: usize, to: usize) {
+    if from >= s.ids.len() || to >= s.ids.len() {
+        return;
+    }
+    let id = s.ids.remove(from);
+    s.ids.insert(to, id);
+    s.sel = selection_after_move(s.sel, from as i32, to as i32);
+}
+
 fn add_tab(s: &mut State) {
     if s.ids.len() >= MAX_TABS {
         return;
@@ -59,6 +82,7 @@ pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Select(i) => s.sel = i,
         Msg::Close(i) => close_tab(s, i as usize),
+        Msg::Move(from, to) => move_tab(s, from as usize, to as usize),
         Msg::Add => add_tab(s),
     }
 }
@@ -93,6 +117,7 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                     .addvisible(true)
                     .on_select(Msg::Select)
                     .on_close(Msg::Close)
+                    .on_move(Msg::Move)
                     .on_invoke(Msg::Add)
                     .child(content),
             ),

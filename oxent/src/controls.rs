@@ -1021,7 +1021,10 @@ impl<'ui, M: 'static> Button<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -1719,7 +1722,10 @@ impl<'ui, M: 'static> Slider<'ui, M> {
         self
     }
     pub fn on_range(self, f: impl Fn(f32, f32) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_CHANGE_RANGE, move |p| { let (a, b) = payload::range(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_CHANGE_RANGE, move |p| {
+            let (a, b) = payload::range(p);
+            f(a, b)
+        });
         self
     }
 }
@@ -2187,11 +2193,17 @@ impl<'ui, M: 'static> Image<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_opened(self, msg: M) -> Self where M: Clone {
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_IMAGE_OPENED, msg);
         self
     }
-    pub fn on_failed(self, msg: M) -> Self where M: Clone {
+    pub fn on_failed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_IMAGE_FAILED, msg);
         self
     }
@@ -3476,7 +3488,10 @@ impl<'ui, M: 'static> Link<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -3603,7 +3618,10 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -4356,7 +4374,10 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -4489,7 +4510,10 @@ impl<'ui, M: 'static> Split<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -4630,7 +4654,10 @@ impl<'ui, M: 'static> Combo<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -5383,7 +5410,10 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
         self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -5846,7 +5876,10 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -5996,24 +6029,43 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
-    pub fn on_backrequested(self, msg: M) -> Self where M: Clone {
+    pub fn on_backrequested(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_BACK_REQUESTED, msg);
         self
     }
     pub fn items(self, items: &[(NavKind, Option<&str>, Option<&str>)]) -> Self {
-        self.0.model(|m| { let (_, b, t) = nav_parts(m); Model::Nav(items.iter().map(|(k, i, l)| (*k as u32, i.map(str::to_owned), l.map(str::to_owned))).collect(), b, t) });
+        self.0.model(|m| {
+            let (_, b, t) = nav_parts(m);
+            Model::Nav(
+                items.iter().map(|(k, i, l)| (*k as u32, i.map(str::to_owned), l.map(str::to_owned))).collect(),
+                b,
+                t,
+            )
+        });
         self
     }
     pub fn window_titlebar(self, v: NavTitleBar) -> Self {
-        self.0.model(|m| { let (xs, _, t) = nav_parts(m); Model::Nav(xs, v as u8, t) });
+        self.0.model(|m| {
+            let (xs, _, t) = nav_parts(m);
+            Model::Nav(xs, v as u8, t)
+        });
         self
     }
     pub fn app_title(self, v: impl AsRef<str>) -> Self {
-        self.0.model(|m| { let (xs, b, _) = nav_parts(m); Model::Nav(xs, b, Some(v.as_ref().to_owned())) });
+        self.0.model(|m| {
+            let (xs, b, _) = nav_parts(m);
+            Model::Nav(xs, b, Some(v.as_ref().to_owned()))
+        });
         self
     }
 }
@@ -6143,7 +6195,10 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -6281,8 +6336,18 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
         self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_move(self, f: impl Fn(i32, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_MOVE, move |p| {
+            let (a, b) = payload::move_(p);
+            f(a, b)
+        });
         self
     }
     pub fn items(self, items: &[(Option<&str>, &str)]) -> Self {
@@ -6416,7 +6481,10 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -6550,7 +6618,10 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -7328,7 +7399,10 @@ impl<'ui, M: 'static> Flip<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -7466,7 +7540,10 @@ impl<'ui, M: 'static> Pips<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -7598,7 +7675,10 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
         self
     }
     pub fn on_query(self, f: impl Fn(String, i32) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_QUERY, move |p| { let (a, b) = payload::query(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_QUERY, move |p| {
+            let (a, b) = payload::query(p);
+            f(a, b)
+        });
         self
     }
     pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
@@ -7732,7 +7812,10 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -7876,7 +7959,10 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -8041,7 +8127,10 @@ impl<'ui, M: 'static> Rating<'ui, M> {
         self
     }
     pub fn on_rating(self, f: impl Fn(f64, i32) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_RATING_CHANGED, move |p| { let (a, b) = payload::rating(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_RATING_CHANGED, move |p| {
+            let (a, b) = payload::rating(p);
+            f(a, b)
+        });
         self
     }
 }
@@ -8170,12 +8259,17 @@ impl<'ui, M: 'static> Selector<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
     pub fn items(self, items: &[(Option<&str>, &str, bool)]) -> Self {
-        self.0.model(|_| Model::Selector(items.iter().map(|(i, t, d)| (i.map(str::to_owned), (*t).to_owned(), *d)).collect()));
+        self.0.model(|_| {
+            Model::Selector(items.iter().map(|(i, t, d)| (i.map(str::to_owned), (*t).to_owned(), *d)).collect())
+        });
         self
     }
 }
@@ -8305,7 +8399,10 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -8435,7 +8532,10 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -8570,7 +8670,10 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -8737,7 +8840,10 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -8876,11 +8982,17 @@ impl<'ui, M: 'static> Tree<'ui, M> {
         self
     }
     pub fn on_expand(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_TREE_EXPAND, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_TREE_EXPAND, move |p| {
+            let (a, b) = payload::index_bool(p);
+            f(a, b)
+        });
         self
     }
     pub fn on_select(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_TREE_SELECT, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_TREE_SELECT, move |p| {
+            let (a, b) = payload::index_bool(p);
+            f(a, b)
+        });
         self
     }
     pub fn items(self, items: &[TreeNode]) -> Self {
@@ -9018,7 +9130,10 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -9460,7 +9575,10 @@ impl<'ui, M: 'static> Pager<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -10233,7 +10351,10 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -10529,7 +10650,10 @@ impl<'ui, M: 'static> Looping<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -10940,7 +11064,10 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
         self
     }
     pub fn on_date(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
-        self.0.on(sys::XTK_EVENT_DATE_SELECT, move |p| { let (a, b) = payload::index_bool(p); f(a, b) });
+        self.0.on(sys::XTK_EVENT_DATE_SELECT, move |p| {
+            let (a, b) = payload::index_bool(p);
+            f(a, b)
+        });
         self
     }
 }
@@ -11274,7 +11401,10 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
@@ -11282,7 +11412,10 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
         self.0.on(sys::XTK_EVENT_RESIZE, move |p| f(payload::f32_(p)));
         self
     }
-    pub fn on_fit(self, msg: M) -> Self where M: Clone {
+    pub fn on_fit(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_FIT, msg);
         self
     }
@@ -11567,7 +11700,10 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         self.0.a11y(a11y);
         self
     }
-    pub fn on_invoke(self, msg: M) -> Self where M: Clone {
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }

@@ -531,6 +531,9 @@ pub(crate) mod payload {
     pub fn index_bool(p: &sys::XtkEventPayload) -> (i32, bool) {
         unsafe { (p.u.index_bool.index, p.u.index_bool.value) }
     }
+    pub fn move_(p: &sys::XtkEventPayload) -> (i32, i32) {
+        unsafe { (p.u.move_.from, p.u.move_.to) }
+    }
     pub fn range(p: &sys::XtkEventPayload) -> (f32, f32) {
         unsafe { (p.u.range.start, p.u.range.end) }
     }
