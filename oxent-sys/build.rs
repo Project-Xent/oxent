@@ -13,6 +13,7 @@ const LIBS: &[&str] = &[
     "cwinrt-bindings-globalization",
     "cwinrt-bindings-globalization-datetimeformatting",
     "cwinrt-bindings-globalization-numberformatting",
+    "cwinrt-bindings-data-text",
     "cwinrt-bindings-ui-input",
 ];
 

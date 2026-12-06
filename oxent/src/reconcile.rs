@@ -124,10 +124,11 @@ unsafe extern "C" fn trampoline<A: App>(arg: *mut c_void, event: *const sys::Xtk
         Err(_) => None,
     };
     let Some(handler) = handler else { return sys::XTK_EVENT_CONTINUE };
-    let Ok(msg) = handler(&event.payload).downcast::<A::Msg>() else { return sys::XTK_EVENT_CONTINUE };
+    let Some((raw_msg, disp)) = handler(&event.payload) else { return sys::XTK_EVENT_CONTINUE };
+    let Ok(msg) = raw_msg.downcast::<A::Msg>() else { return sys::XTK_EVENT_CONTINUE };
     shared.queue.borrow_mut().push_back(*msg);
     shared.wake();
-    sys::XTK_EVENT_HANDLED
+    disp
 }
 
 struct Recon<'r, 'a, 'ui, A: App> {
@@ -369,9 +370,12 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
 
     fn subscribe(&mut self, target: sys::XtkNodeRef, event: u32, state: &Rc<NodeState<A>>) -> Sub {
         let arg = Rc::as_ptr(state) as *mut c_void;
-        let token = unsafe {
-            sys::xtk_txn_on(self.txn, target, event, sys::XTK_EVENT_PHASE_MASK_TARGET, Some(trampoline::<A>), arg)
+        let phases = if event == sys::XTK_EVENT_KEY_DOWN || event == sys::XTK_EVENT_KEY_UP {
+            sys::XTK_EVENT_PHASE_MASK_TARGET | sys::XTK_EVENT_PHASE_MASK_BUBBLE
+        } else {
+            sys::XTK_EVENT_PHASE_MASK_TARGET
         };
+        let token = unsafe { sys::xtk_txn_on(self.txn, target, event, phases, Some(trampoline::<A>), arg) };
         assert_ne!(token, u32::MAX, "subscribe event {event} on control");
         Sub::Pending(token)
     }
@@ -476,7 +480,7 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
         }
         for (pid, old) in &node.props {
             if walk(&buf.props, props).all(|(p, _)| p != pid) {
-                self.set(node.ctrl, *pid, ffi::value(&old.reset(*pid)), ZERO_STAMP);
+                self.set(node.ctrl, *pid, ffi::value(&old.reset(*pid, node.ty)), ZERO_STAMP);
                 changed = true;
             }
         }

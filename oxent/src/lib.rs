@@ -65,11 +65,61 @@ impl TreeNode {
     }
 }
 
+pub type Key = KeyCode;
+
+pub mod key_mod {
+    pub const NONE: u32 = oxent_sys::XTK_KEY_MOD_NONE as u32;
+    pub const SHIFT: u32 = oxent_sys::XTK_KEY_MOD_SHIFT as u32;
+    pub const CTRL: u32 = oxent_sys::XTK_KEY_MOD_CTRL as u32;
+    pub const ALT: u32 = oxent_sys::XTK_KEY_MOD_ALT as u32;
+    pub const META: u32 = oxent_sys::XTK_KEY_MOD_META as u32;
+    pub const REPEAT: u32 = oxent_sys::XTK_KEY_MOD_REPEAT as u32;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyEvent {
+    pub code: KeyCode,
+    pub mods: u32,
+}
+
+impl KeyEvent {
+    pub(crate) fn from_raw(code: u32, mods: u32) -> Self {
+        let key = if code <= KeyCode::Grave as u32 {
+            unsafe { core::mem::transmute::<u32, KeyCode>(code) }
+        } else {
+            KeyCode::None
+        };
+        KeyEvent { code: key, mods }
+    }
+
+    pub fn ctrl(&self) -> bool {
+        (self.mods & key_mod::CTRL) != 0
+    }
+
+    pub fn shift(&self) -> bool {
+        (self.mods & key_mod::SHIFT) != 0
+    }
+
+    pub fn alt(&self) -> bool {
+        (self.mods & key_mod::ALT) != 0
+    }
+
+    pub fn meta(&self) -> bool {
+        (self.mods & key_mod::META) != 0
+    }
+
+    pub fn repeat(&self) -> bool {
+        (self.mods & key_mod::REPEAT) != 0
+    }
+}
+
 impl Value {
-    fn reset(&self, id: u32) -> Value {
+    fn reset(&self, id: u32, ty: u32) -> Value {
         match self {
             Value::F32(_) if id == sys::XTK_PROP_WIDTH || id == sys::XTK_PROP_HEIGHT => Value::F32(f32::NAN),
+            Value::Bool(_) if id == sys::XTK_PROP_TAB_STOP => Value::Bool(unsafe { sys::xtk_catalog_tabstop(ty) }),
             Value::Bool(_) => Value::Bool(id == sys::XTK_PROP_ENABLED),
+            Value::I32(_) if id == sys::XTK_PROP_TAB_INDEX => Value::I32(i32::MAX),
             Value::I32(_) => Value::I32(0),
             Value::F32(_) => Value::F32(0.0),
             Value::F64(_) => Value::F64(0.0),

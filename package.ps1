@@ -9,8 +9,19 @@ try {
         New-Item -ItemType Directory -Force $dir | Out-Null
         Copy-Item "$dist\xent-$version-$($pair[1])-windows-gnu\lib\libxent.a" $dir
     }
-    cargo $Command -p oxent-sys --allow-dirty
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    if ($Command -eq "package") {
+        cargo package -p oxent-sys --allow-dirty
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        cargo package -p oxent-macros
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    } else {
+        cargo publish -p oxent-sys --allow-dirty
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        cargo publish -p oxent-macros
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        cargo publish -p oxent
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
 } finally {
     Pop-Location
 }

@@ -1,7 +1,7 @@
 #![allow(clippy::unnecessary_cast)]
 
 use crate::ui::{Model, Val, payload};
-use crate::{A11y, El, Kids, Num, ScrollPos, TreeNode, Ui, Value};
+use crate::{A11y, El, KeyEvent, Kids, Num, ScrollPos, TreeNode, Ui, Value};
 use core::hash::Hash;
 use oxent_sys as sys;
 
@@ -177,6 +177,106 @@ pub enum InfoBarSeverity {
     Success = sys::XTK_INFOBAR_SUCCESS as u32,
     Warning = sys::XTK_INFOBAR_WARNING as u32,
     Error = sys::XTK_INFOBAR_ERROR as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum KeyCode {
+    None = sys::XTK_KEY_CODE_NONE as u32,
+    Backspace = sys::XTK_KEY_CODE_BACKSPACE as u32,
+    Tab = sys::XTK_KEY_CODE_TAB as u32,
+    Enter = sys::XTK_KEY_CODE_ENTER as u32,
+    Shift = sys::XTK_KEY_CODE_SHIFT as u32,
+    Control = sys::XTK_KEY_CODE_CONTROL as u32,
+    Alt = sys::XTK_KEY_CODE_ALT as u32,
+    Meta = sys::XTK_KEY_CODE_META as u32,
+    CapsLock = sys::XTK_KEY_CODE_CAPS_LOCK as u32,
+    Escape = sys::XTK_KEY_CODE_ESCAPE as u32,
+    Space = sys::XTK_KEY_CODE_SPACE as u32,
+    PageUp = sys::XTK_KEY_CODE_PAGE_UP as u32,
+    PageDown = sys::XTK_KEY_CODE_PAGE_DOWN as u32,
+    End = sys::XTK_KEY_CODE_END as u32,
+    Home = sys::XTK_KEY_CODE_HOME as u32,
+    Left = sys::XTK_KEY_CODE_LEFT as u32,
+    Up = sys::XTK_KEY_CODE_UP as u32,
+    Right = sys::XTK_KEY_CODE_RIGHT as u32,
+    Down = sys::XTK_KEY_CODE_DOWN as u32,
+    Insert = sys::XTK_KEY_CODE_INSERT as u32,
+    Delete = sys::XTK_KEY_CODE_DELETE as u32,
+    D0 = sys::XTK_KEY_CODE_D0 as u32,
+    D1 = sys::XTK_KEY_CODE_D1 as u32,
+    D2 = sys::XTK_KEY_CODE_D2 as u32,
+    D3 = sys::XTK_KEY_CODE_D3 as u32,
+    D4 = sys::XTK_KEY_CODE_D4 as u32,
+    D5 = sys::XTK_KEY_CODE_D5 as u32,
+    D6 = sys::XTK_KEY_CODE_D6 as u32,
+    D7 = sys::XTK_KEY_CODE_D7 as u32,
+    D8 = sys::XTK_KEY_CODE_D8 as u32,
+    D9 = sys::XTK_KEY_CODE_D9 as u32,
+    A = sys::XTK_KEY_CODE_A as u32,
+    B = sys::XTK_KEY_CODE_B as u32,
+    C = sys::XTK_KEY_CODE_C as u32,
+    D = sys::XTK_KEY_CODE_D as u32,
+    E = sys::XTK_KEY_CODE_E as u32,
+    F = sys::XTK_KEY_CODE_F as u32,
+    G = sys::XTK_KEY_CODE_G as u32,
+    H = sys::XTK_KEY_CODE_H as u32,
+    I = sys::XTK_KEY_CODE_I as u32,
+    J = sys::XTK_KEY_CODE_J as u32,
+    K = sys::XTK_KEY_CODE_K as u32,
+    L = sys::XTK_KEY_CODE_L as u32,
+    M = sys::XTK_KEY_CODE_M as u32,
+    N = sys::XTK_KEY_CODE_N as u32,
+    O = sys::XTK_KEY_CODE_O as u32,
+    P = sys::XTK_KEY_CODE_P as u32,
+    Q = sys::XTK_KEY_CODE_Q as u32,
+    R = sys::XTK_KEY_CODE_R as u32,
+    S = sys::XTK_KEY_CODE_S as u32,
+    T = sys::XTK_KEY_CODE_T as u32,
+    U = sys::XTK_KEY_CODE_U as u32,
+    V = sys::XTK_KEY_CODE_V as u32,
+    W = sys::XTK_KEY_CODE_W as u32,
+    X = sys::XTK_KEY_CODE_X as u32,
+    Y = sys::XTK_KEY_CODE_Y as u32,
+    Z = sys::XTK_KEY_CODE_Z as u32,
+    Numpad0 = sys::XTK_KEY_CODE_NUMPAD0 as u32,
+    Numpad1 = sys::XTK_KEY_CODE_NUMPAD1 as u32,
+    Numpad2 = sys::XTK_KEY_CODE_NUMPAD2 as u32,
+    Numpad3 = sys::XTK_KEY_CODE_NUMPAD3 as u32,
+    Numpad4 = sys::XTK_KEY_CODE_NUMPAD4 as u32,
+    Numpad5 = sys::XTK_KEY_CODE_NUMPAD5 as u32,
+    Numpad6 = sys::XTK_KEY_CODE_NUMPAD6 as u32,
+    Numpad7 = sys::XTK_KEY_CODE_NUMPAD7 as u32,
+    Numpad8 = sys::XTK_KEY_CODE_NUMPAD8 as u32,
+    Numpad9 = sys::XTK_KEY_CODE_NUMPAD9 as u32,
+    Multiply = sys::XTK_KEY_CODE_MULTIPLY as u32,
+    Add = sys::XTK_KEY_CODE_ADD as u32,
+    Subtract = sys::XTK_KEY_CODE_SUBTRACT as u32,
+    Decimal = sys::XTK_KEY_CODE_DECIMAL as u32,
+    Divide = sys::XTK_KEY_CODE_DIVIDE as u32,
+    F1 = sys::XTK_KEY_CODE_F1 as u32,
+    F2 = sys::XTK_KEY_CODE_F2 as u32,
+    F3 = sys::XTK_KEY_CODE_F3 as u32,
+    F4 = sys::XTK_KEY_CODE_F4 as u32,
+    F5 = sys::XTK_KEY_CODE_F5 as u32,
+    F6 = sys::XTK_KEY_CODE_F6 as u32,
+    F7 = sys::XTK_KEY_CODE_F7 as u32,
+    F8 = sys::XTK_KEY_CODE_F8 as u32,
+    F9 = sys::XTK_KEY_CODE_F9 as u32,
+    F10 = sys::XTK_KEY_CODE_F10 as u32,
+    F11 = sys::XTK_KEY_CODE_F11 as u32,
+    F12 = sys::XTK_KEY_CODE_F12 as u32,
+    Minus = sys::XTK_KEY_CODE_MINUS as u32,
+    Equal = sys::XTK_KEY_CODE_EQUAL as u32,
+    BracketLeft = sys::XTK_KEY_CODE_BRACKET_LEFT as u32,
+    BracketRight = sys::XTK_KEY_CODE_BRACKET_RIGHT as u32,
+    Backslash = sys::XTK_KEY_CODE_BACKSLASH as u32,
+    Semicolon = sys::XTK_KEY_CODE_SEMICOLON as u32,
+    Quote = sys::XTK_KEY_CODE_QUOTE as u32,
+    Comma = sys::XTK_KEY_CODE_COMMA as u32,
+    Period = sys::XTK_KEY_CODE_PERIOD as u32,
+    Slash = sys::XTK_KEY_CODE_SLASH as u32,
+    Grave = sys::XTK_KEY_CODE_GRAVE as u32,
 }
 
 #[repr(u32)]
@@ -377,6 +477,14 @@ pub enum SplitViewPanePlacement {
 pub enum StackDirection {
     Column = sys::XTK_STACK_COLUMN as u32,
     Row = sys::XTK_STACK_ROW as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TabNav {
+    Local = sys::XTK_TAB_NAV_LOCAL as u32,
+    Cycle = sys::XTK_TAB_NAV_CYCLE as u32,
+    Once = sys::XTK_TAB_NAV_ONCE as u32,
 }
 
 #[repr(u32)]
@@ -619,6 +727,10 @@ impl<'ui, M: 'static> Container<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -681,6 +793,18 @@ impl<'ui, M: 'static> Container<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -749,6 +873,14 @@ impl<'ui, M: 'static> Container<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -834,6 +966,10 @@ impl<'ui, M: 'static> Text<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn fontsize(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_FONT_SIZE, Val::F32(v.f32()));
         self
@@ -870,6 +1006,18 @@ impl<'ui, M: 'static> Text<'ui, M> {
         self.0.text(sys::XTK_PROP_FONT_FAMILY, v.as_ref());
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -896,6 +1044,14 @@ impl<'ui, M: 'static> Text<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -981,6 +1137,10 @@ impl<'ui, M: 'static> Button<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -991,6 +1151,18 @@ impl<'ui, M: 'static> Button<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -1026,6 +1198,14 @@ impl<'ui, M: 'static> Button<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1111,12 +1291,28 @@ impl<'ui, M: 'static> Toggle<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
@@ -1153,6 +1349,14 @@ impl<'ui, M: 'static> Toggle<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1238,6 +1442,10 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -1252,6 +1460,18 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
     }
     pub fn threestate(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_IS_THREE_STATE, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
@@ -1292,6 +1512,14 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
     }
     pub fn on_state(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_I32, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1377,12 +1605,28 @@ impl<'ui, M: 'static> Radio<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
@@ -1419,6 +1663,14 @@ impl<'ui, M: 'static> Radio<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1507,12 +1759,28 @@ impl<'ui, M: 'static> Switch<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
@@ -1549,6 +1817,14 @@ impl<'ui, M: 'static> Switch<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1633,6 +1909,10 @@ impl<'ui, M: 'static> Slider<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -1689,6 +1969,18 @@ impl<'ui, M: 'static> Slider<'ui, M> {
         self.0.prop(sys::XTK_PROP_RANGE_END, Val::F32(v.f32()));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -1726,6 +2018,14 @@ impl<'ui, M: 'static> Slider<'ui, M> {
             let (a, b) = payload::range(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1815,6 +2115,10 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -1825,6 +2129,18 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
     }
     pub fn readonly(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -1857,6 +2173,14 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -1947,6 +2271,10 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -2003,6 +2331,18 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
         self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn p(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
@@ -2057,6 +2397,14 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
     }
     pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -2141,6 +2489,10 @@ impl<'ui, M: 'static> Image<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn src(self, v: u64) -> Self {
         self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Val::Resource(v));
         self
@@ -2163,6 +2515,18 @@ impl<'ui, M: 'static> Image<'ui, M> {
     }
     pub fn nb(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_NINE_GRID_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -2205,6 +2569,14 @@ impl<'ui, M: 'static> Image<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_IMAGE_FAILED, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -2289,6 +2661,10 @@ impl<'ui, M: 'static> Progress<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn min(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MIN_F32, Val::F32(v.f32()));
         self
@@ -2327,6 +2703,18 @@ impl<'ui, M: 'static> Progress<'ui, M> {
     }
     pub fn border_width(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_PROGRESS_BORDER_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -2379,6 +2767,14 @@ impl<'ui, M: 'static> Progress<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -2463,6 +2859,10 @@ impl<'ui, M: 'static> List<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -2499,6 +2899,18 @@ impl<'ui, M: 'static> List<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -2533,6 +2945,14 @@ impl<'ui, M: 'static> List<'ui, M> {
     }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
@@ -2633,6 +3053,22 @@ impl<'ui, M: 'static> Tab<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -2659,6 +3095,14 @@ impl<'ui, M: 'static> Tab<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -2748,6 +3192,10 @@ impl<'ui, M: 'static> Card<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -2810,6 +3258,18 @@ impl<'ui, M: 'static> Card<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -2878,6 +3338,14 @@ impl<'ui, M: 'static> Card<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -2966,6 +3434,22 @@ impl<'ui, M: 'static> Divider<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -2992,6 +3476,14 @@ impl<'ui, M: 'static> Divider<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3080,6 +3572,22 @@ impl<'ui, M: 'static> Canvas<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -3106,6 +3614,14 @@ impl<'ui, M: 'static> Canvas<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3195,8 +3711,24 @@ impl<'ui, M: 'static> Password<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3229,6 +3761,14 @@ impl<'ui, M: 'static> Password<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3313,6 +3853,10 @@ impl<'ui, M: 'static> Number<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -3335,6 +3879,18 @@ impl<'ui, M: 'static> Number<'ui, M> {
     }
     pub fn hidespin(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_HIDE_SPIN, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3367,6 +3923,14 @@ impl<'ui, M: 'static> Number<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(f64) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_F64, move |p| f(payload::f64_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3452,12 +4016,28 @@ impl<'ui, M: 'static> Link<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn url(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_URL, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3493,6 +4073,14 @@ impl<'ui, M: 'static> Link<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3578,6 +4166,10 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -3588,6 +4180,18 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3623,6 +4227,14 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3707,6 +4319,10 @@ impl<'ui, M: 'static> Progressring<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn min(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MIN_F32, Val::F32(v.f32()));
         self
@@ -3729,6 +4345,18 @@ impl<'ui, M: 'static> Progressring<'ui, M> {
     }
     pub fn active(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_PROGRESS_ACTIVE, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3757,6 +4385,14 @@ impl<'ui, M: 'static> Progressring<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3845,6 +4481,10 @@ impl<'ui, M: 'static> Badge<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn badgemode(self, v: BadgeMode) -> Self {
         self.0.prop(sys::XTK_PROP_BADGE_MODE, Val::Enum(v as u32));
         self
@@ -3855,6 +4495,18 @@ impl<'ui, M: 'static> Badge<'ui, M> {
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3883,6 +4535,14 @@ impl<'ui, M: 'static> Badge<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -3971,12 +4631,28 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn open(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4005,6 +4681,14 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -4093,12 +4777,28 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn open(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4127,6 +4827,14 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -4215,12 +4923,28 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn open(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4249,6 +4973,14 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -4334,6 +5066,10 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -4344,6 +5080,18 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4379,6 +5127,14 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
@@ -4470,6 +5226,10 @@ impl<'ui, M: 'static> Split<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -4480,6 +5240,18 @@ impl<'ui, M: 'static> Split<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4515,6 +5287,14 @@ impl<'ui, M: 'static> Split<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
@@ -4606,6 +5386,10 @@ impl<'ui, M: 'static> Combo<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -4620,6 +5404,18 @@ impl<'ui, M: 'static> Combo<'ui, M> {
     }
     pub fn editable(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_IS_EDITABLE, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4663,6 +5459,14 @@ impl<'ui, M: 'static> Combo<'ui, M> {
     }
     pub fn on_submit(self, f: impl Fn(String) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_SUBMIT_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
@@ -4752,12 +5556,28 @@ impl<'ui, M: 'static> Expander<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
     pub fn contenth(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4790,6 +5610,14 @@ impl<'ui, M: 'static> Expander<'ui, M> {
     }
     pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -4878,6 +5706,10 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -4892,6 +5724,18 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -4920,6 +5764,14 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5008,6 +5860,10 @@ impl<'ui, M: 'static> Expbody<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -5070,6 +5926,18 @@ impl<'ui, M: 'static> Expbody<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -5138,6 +6006,14 @@ impl<'ui, M: 'static> Expbody<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5227,12 +6103,28 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn severity(self, v: InfoBarSeverity) -> Self {
         self.0.prop(sys::XTK_PROP_SEVERITY, Val::Enum(v as u32));
         self
     }
     pub fn closable(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CLOSABLE, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -5265,6 +6157,14 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
     }
     pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5354,6 +6254,10 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn primary(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_PRIMARY_TEXT, v.as_ref());
         self
@@ -5376,6 +6280,18 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
     }
     pub fn open(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -5415,6 +6331,14 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5503,6 +6427,10 @@ impl<'ui, M: 'static> Dialogbody<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -5565,6 +6493,18 @@ impl<'ui, M: 'static> Dialogbody<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -5633,6 +6573,14 @@ impl<'ui, M: 'static> Dialogbody<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5721,6 +6669,22 @@ impl<'ui, M: 'static> Menubar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -5747,6 +6711,14 @@ impl<'ui, M: 'static> Menubar<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5832,6 +6804,10 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -5846,6 +6822,18 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -5881,6 +6869,14 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -5965,6 +6961,10 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -5995,6 +6995,18 @@ impl<'ui, M: 'static> Nav<'ui, M> {
     }
     pub fn back_enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_NAV_BACK_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -6041,6 +7053,14 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_BACK_REQUESTED, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items(self, items: &[(NavKind, Option<&str>, Option<&str>)]) -> Self {
@@ -6151,6 +7171,10 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -6165,6 +7189,18 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -6200,6 +7236,14 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -6284,6 +7328,10 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -6294,6 +7342,18 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
     }
     pub fn nitem(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn addvisible(self, v: bool) -> Self {
@@ -6348,6 +7408,14 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
             let (a, b) = payload::move_(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items(self, items: &[(Option<&str>, &str)]) -> Self {
@@ -6437,6 +7505,10 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -6451,6 +7523,18 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -6486,6 +7570,14 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -6574,6 +7666,10 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -6588,6 +7684,18 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -6623,6 +7731,14 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -6707,6 +7823,10 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -6743,6 +7863,18 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -6777,6 +7909,14 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
     }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
@@ -6873,6 +8013,10 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -6909,6 +8053,18 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -6943,6 +8099,14 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
     }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
@@ -7039,6 +8203,10 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -7075,6 +8243,18 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -7101,6 +8281,14 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
@@ -7193,6 +8381,10 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -7233,6 +8425,18 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
         self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -7267,6 +8471,14 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
     }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<E: Into<El<'ui, M>>>(self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
@@ -7359,12 +8571,28 @@ impl<'ui, M: 'static> Flip<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn sel(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
     }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -7404,6 +8632,14 @@ impl<'ui, M: 'static> Flip<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -7488,6 +8724,10 @@ impl<'ui, M: 'static> Pips<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn sel(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
@@ -7506,6 +8746,18 @@ impl<'ui, M: 'static> Pips<'ui, M> {
     }
     pub fn nav(self, v: PipsNavVis) -> Self {
         self.0.prop(sys::XTK_PROP_NAV_VISIBILITY, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -7545,6 +8797,14 @@ impl<'ui, M: 'static> Pips<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -7634,12 +8894,28 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -7683,6 +8959,14 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
     }
     pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
@@ -7772,12 +9056,28 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
@@ -7821,6 +9121,14 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
@@ -7911,6 +9219,10 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -7925,6 +9237,18 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
     }
     pub fn ncol(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -7964,6 +9288,14 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn header(self, text: impl AsRef<str>) -> Self {
@@ -8066,6 +9398,10 @@ impl<'ui, M: 'static> Rating<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn value(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_VALUE_F64, Val::F64(v.f64()));
         self
@@ -8092,6 +9428,18 @@ impl<'ui, M: 'static> Rating<'ui, M> {
     }
     pub fn readonly(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
@@ -8131,6 +9479,14 @@ impl<'ui, M: 'static> Rating<'ui, M> {
             let (a, b) = payload::rating(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -8215,6 +9571,10 @@ impl<'ui, M: 'static> Selector<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -8225,6 +9585,18 @@ impl<'ui, M: 'static> Selector<'ui, M> {
     }
     pub fn nitem(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8264,6 +9636,14 @@ impl<'ui, M: 'static> Selector<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items(self, items: &[(Option<&str>, &str, bool)]) -> Self {
@@ -8355,6 +9735,10 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -8369,6 +9753,18 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8404,6 +9800,14 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -8488,6 +9892,10 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -8498,6 +9906,18 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
     }
     pub fn nitem(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8537,6 +9957,14 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
@@ -8626,6 +10054,10 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -8640,6 +10072,18 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8675,6 +10119,14 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -8764,6 +10216,10 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn subtitle(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_SUBTITLE, v.as_ref());
         self
@@ -8808,6 +10264,18 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -8845,6 +10313,14 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -8929,6 +10405,10 @@ impl<'ui, M: 'static> Tree<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -8943,6 +10423,18 @@ impl<'ui, M: 'static> Tree<'ui, M> {
     }
     pub fn itemh(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn mode(self, v: TreeSelMode) -> Self {
@@ -8993,6 +10485,14 @@ impl<'ui, M: 'static> Tree<'ui, M> {
             let (a, b) = payload::index_bool(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items(self, items: &[TreeNode]) -> Self {
@@ -9082,6 +10582,10 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -9096,6 +10600,18 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -9135,6 +10651,14 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -9219,6 +10743,10 @@ impl<'ui, M: 'static> Refresh<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn direction(self, v: PullDirection) -> Self {
         self.0.prop(sys::XTK_PROP_PULL_DIRECTION, Val::Enum(v as u32));
         self
@@ -9233,6 +10761,18 @@ impl<'ui, M: 'static> Refresh<'ui, M> {
     }
     pub fn refreshing(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_REFRESHING, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -9265,6 +10805,14 @@ impl<'ui, M: 'static> Refresh<'ui, M> {
     }
     pub fn on_refresh(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_REFRESH, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -9353,6 +10901,10 @@ impl<'ui, M: 'static> Avatar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn text(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_TEXT, v.as_ref());
         self
@@ -9385,6 +10937,18 @@ impl<'ui, M: 'static> Avatar<'ui, M> {
         self.0.prop(sys::XTK_PROP_IS_GROUP, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn fit(self, v: ImageStretch) -> Self {
         self.0.prop(sys::XTK_PROP_IMAGE_STRETCH, Val::Enum(v as u32));
         self
@@ -9415,6 +10979,14 @@ impl<'ui, M: 'static> Avatar<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -9503,6 +11075,10 @@ impl<'ui, M: 'static> Pager<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn sel(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
         self
@@ -9543,6 +11119,18 @@ impl<'ui, M: 'static> Pager<'ui, M> {
         self.0.prop(sys::XTK_PROP_HIDE_ENDS, Val::Bool(v));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -9580,6 +11168,14 @@ impl<'ui, M: 'static> Pager<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -9668,6 +11264,10 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -9714,6 +11314,18 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
     }
     pub fn compactlen(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_COMPACT_PANE_LENGTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -9770,6 +11382,14 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
     }
     pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -9858,6 +11478,10 @@ impl<'ui, M: 'static> Splitpane<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -9920,6 +11544,18 @@ impl<'ui, M: 'static> Splitpane<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -9988,6 +11624,14 @@ impl<'ui, M: 'static> Splitpane<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -10076,6 +11720,10 @@ impl<'ui, M: 'static> Splitbody<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn dir(self, v: StackDirection) -> Self {
         self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
         self
@@ -10138,6 +11786,18 @@ impl<'ui, M: 'static> Splitbody<'ui, M> {
     }
     pub fn flow(self, v: Direction) -> Self {
         self.0.prop(sys::XTK_PROP_FLOW_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn p(self, v: impl Num) -> Self {
@@ -10206,6 +11866,14 @@ impl<'ui, M: 'static> Splitbody<'ui, M> {
     }
     pub fn on_dragcompleted(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DRAG_COMPLETED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -10295,6 +11963,10 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn subtitle(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_SUBTITLE, v.as_ref());
         self
@@ -10317,6 +11989,18 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
     }
     pub fn integrate(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_INTEGRATE_WINDOW, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn enabled(self, v: bool) -> Self {
@@ -10360,6 +12044,14 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
     }
     pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -10444,6 +12136,10 @@ impl<'ui, M: 'static> Scrollbar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -10480,6 +12176,18 @@ impl<'ui, M: 'static> Scrollbar<'ui, M> {
         self.0.prop(sys::XTK_PROP_INDICATOR_MODE, Val::Enum(v as u32));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -10510,6 +12218,14 @@ impl<'ui, M: 'static> Scrollbar<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(f64) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_F64, move |p| f(payload::f64_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -10594,6 +12310,10 @@ impl<'ui, M: 'static> Looping<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -10616,6 +12336,18 @@ impl<'ui, M: 'static> Looping<'ui, M> {
     }
     pub fn wrap(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_SHOULD_LOOP, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -10655,6 +12387,14 @@ impl<'ui, M: 'static> Looping<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
     pub fn items<S: AsRef<str>>(self, items: impl IntoIterator<Item = S>) -> Self {
@@ -10743,6 +12483,10 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -10761,6 +12505,18 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
     }
     pub fn maxyear(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_MAX_YEAR, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -10793,6 +12549,14 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
     }
     pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -10877,6 +12641,10 @@ impl<'ui, M: 'static> Timepicker<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -10895,6 +12663,18 @@ impl<'ui, M: 'static> Timepicker<'ui, M> {
     }
     pub fn step(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_MINUTE_INCREMENT, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -10927,6 +12707,14 @@ impl<'ui, M: 'static> Timepicker<'ui, M> {
     }
     pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11011,6 +12799,10 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -11033,6 +12825,18 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
     }
     pub fn firstday(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_FIRST_DAY, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11068,6 +12872,14 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
             let (a, b) = payload::index_bool(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11152,6 +12964,10 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -11170,6 +12986,18 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
     }
     pub fn spectrum(self, v: Spectrum) -> Self {
         self.0.prop(sys::XTK_PROP_SPECTRUM, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11202,6 +13030,14 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
     }
     pub fn on_value(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_VALUE_CHANGED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11290,6 +13126,22 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -11316,6 +13168,14 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11381,6 +13241,10 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn textalign(self, v: TextAlign) -> Self {
         self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
         self
@@ -11395,6 +13259,18 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
     }
     pub fn sort(self, v: SortDirection) -> Self {
         self.0.prop(sys::XTK_PROP_SORT_DIRECTION, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn a11y(self, a11y: A11y) -> Self {
@@ -11421,6 +13297,14 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
     }
     pub fn on_reorder(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_REORDER, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11505,6 +13389,10 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -11531,6 +13419,18 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
     }
     pub fn dynamic(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11563,6 +13463,14 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
     }
     pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11648,6 +13556,10 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -11670,6 +13582,18 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
     }
     pub fn order(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11705,6 +13629,14 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11790,6 +13722,10 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn icon(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
@@ -11816,6 +13752,18 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
     }
     pub fn order(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11848,6 +13796,14 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -11932,12 +13888,28 @@ impl<'ui, M: 'static> Appbarsep<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn secondary(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_SECONDARY, Val::Bool(v));
         self
     }
     pub fn order(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -11966,6 +13938,14 @@ impl<'ui, M: 'static> Appbarsep<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -12054,6 +14034,22 @@ impl<'ui, M: 'static> Groupheader<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -12080,6 +14076,14 @@ impl<'ui, M: 'static> Groupheader<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -12152,8 +14156,28 @@ impl<'ui, M: 'static> Navslot<'ui, M> {
         self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
         self
     }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
     pub fn titleslot(self, v: TitleBarSlot) -> Self {
         self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -12232,6 +14256,26 @@ impl<'ui, M: 'static> Frame<'ui, M> {
     }
     pub fn page_key(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_FRAME_PAGE_KEY, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }
@@ -12317,6 +14361,10 @@ impl<'ui, M: 'static> Fonticon<'ui, M> {
         self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
         self
     }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
     pub fn fontfamily(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_FONT_FAMILY, v.as_ref());
         self
@@ -12335,6 +14383,18 @@ impl<'ui, M: 'static> Fonticon<'ui, M> {
     }
     pub fn mirrorrtl(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_MIRROR_RTL, Val::Bool(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -12363,6 +14423,14 @@ impl<'ui, M: 'static> Fonticon<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
 }

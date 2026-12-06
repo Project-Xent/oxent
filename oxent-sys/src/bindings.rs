@@ -325,7 +325,11 @@ pub const XTK_PROP_FRAME_BACK: XtkStandardPropertyId = 218;
 pub const XTK_PROP_FRAME_PAGE_KEY: XtkStandardPropertyId = 219;
 pub const XTK_PROP_FONT_FAMILY: XtkStandardPropertyId = 220;
 pub const XTK_PROP_MIRROR_RTL: XtkStandardPropertyId = 221;
-pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 222;
+pub const XTK_PROP_LANG: XtkStandardPropertyId = 222;
+pub const XTK_PROP_TAB_STOP: XtkStandardPropertyId = 223;
+pub const XTK_PROP_TAB_INDEX: XtkStandardPropertyId = 224;
+pub const XTK_PROP_TAB_NAV: XtkStandardPropertyId = 225;
+pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 226;
 pub type XtkStandardPropertyId = ::core::ffi::c_uint;
 pub const XTK_EVENT_INVALID: XtkStandardEventId = 0;
 pub const XTK_EVENT_INVOKE: XtkStandardEventId = 1;
@@ -360,7 +364,9 @@ pub const XTK_EVENT_BACK_REQUESTED: XtkStandardEventId = 29;
 pub const XTK_EVENT_IMAGE_OPENED: XtkStandardEventId = 30;
 pub const XTK_EVENT_IMAGE_FAILED: XtkStandardEventId = 31;
 pub const XTK_EVENT_MOVE: XtkStandardEventId = 32;
-pub const XTK_EVENT_STANDARD_COUNT: XtkStandardEventId = 33;
+pub const XTK_EVENT_KEY_DOWN: XtkStandardEventId = 33;
+pub const XTK_EVENT_KEY_UP: XtkStandardEventId = 34;
+pub const XTK_EVENT_STANDARD_COUNT: XtkStandardEventId = 35;
 pub type XtkStandardEventId = ::core::ffi::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -500,6 +506,113 @@ pub const XTK_OVERFLOW_BUTTON_AUTO: XtkOverflowButton = 0;
 pub const XTK_OVERFLOW_BUTTON_VISIBLE: XtkOverflowButton = 1;
 pub const XTK_OVERFLOW_BUTTON_COLLAPSED: XtkOverflowButton = 2;
 pub type XtkOverflowButton = ::core::ffi::c_uint;
+pub const XTK_TAB_NAV_LOCAL: XtkTabNav = 0;
+pub const XTK_TAB_NAV_CYCLE: XtkTabNav = 1;
+pub const XTK_TAB_NAV_ONCE: XtkTabNav = 2;
+pub type XtkTabNav = ::core::ffi::c_uint;
+pub const XTK_KEY_CODE_NONE: XtkKeyCode = 0;
+pub const XTK_KEY_CODE_BACKSPACE: XtkKeyCode = 1;
+pub const XTK_KEY_CODE_TAB: XtkKeyCode = 2;
+pub const XTK_KEY_CODE_ENTER: XtkKeyCode = 3;
+pub const XTK_KEY_CODE_SHIFT: XtkKeyCode = 4;
+pub const XTK_KEY_CODE_CONTROL: XtkKeyCode = 5;
+pub const XTK_KEY_CODE_ALT: XtkKeyCode = 6;
+pub const XTK_KEY_CODE_META: XtkKeyCode = 7;
+pub const XTK_KEY_CODE_CAPS_LOCK: XtkKeyCode = 8;
+pub const XTK_KEY_CODE_ESCAPE: XtkKeyCode = 9;
+pub const XTK_KEY_CODE_SPACE: XtkKeyCode = 10;
+pub const XTK_KEY_CODE_PAGE_UP: XtkKeyCode = 11;
+pub const XTK_KEY_CODE_PAGE_DOWN: XtkKeyCode = 12;
+pub const XTK_KEY_CODE_END: XtkKeyCode = 13;
+pub const XTK_KEY_CODE_HOME: XtkKeyCode = 14;
+pub const XTK_KEY_CODE_LEFT: XtkKeyCode = 15;
+pub const XTK_KEY_CODE_UP: XtkKeyCode = 16;
+pub const XTK_KEY_CODE_RIGHT: XtkKeyCode = 17;
+pub const XTK_KEY_CODE_DOWN: XtkKeyCode = 18;
+pub const XTK_KEY_CODE_INSERT: XtkKeyCode = 19;
+pub const XTK_KEY_CODE_DELETE: XtkKeyCode = 20;
+pub const XTK_KEY_CODE_D0: XtkKeyCode = 21;
+pub const XTK_KEY_CODE_D1: XtkKeyCode = 22;
+pub const XTK_KEY_CODE_D2: XtkKeyCode = 23;
+pub const XTK_KEY_CODE_D3: XtkKeyCode = 24;
+pub const XTK_KEY_CODE_D4: XtkKeyCode = 25;
+pub const XTK_KEY_CODE_D5: XtkKeyCode = 26;
+pub const XTK_KEY_CODE_D6: XtkKeyCode = 27;
+pub const XTK_KEY_CODE_D7: XtkKeyCode = 28;
+pub const XTK_KEY_CODE_D8: XtkKeyCode = 29;
+pub const XTK_KEY_CODE_D9: XtkKeyCode = 30;
+pub const XTK_KEY_CODE_A: XtkKeyCode = 31;
+pub const XTK_KEY_CODE_B: XtkKeyCode = 32;
+pub const XTK_KEY_CODE_C: XtkKeyCode = 33;
+pub const XTK_KEY_CODE_D: XtkKeyCode = 34;
+pub const XTK_KEY_CODE_E: XtkKeyCode = 35;
+pub const XTK_KEY_CODE_F: XtkKeyCode = 36;
+pub const XTK_KEY_CODE_G: XtkKeyCode = 37;
+pub const XTK_KEY_CODE_H: XtkKeyCode = 38;
+pub const XTK_KEY_CODE_I: XtkKeyCode = 39;
+pub const XTK_KEY_CODE_J: XtkKeyCode = 40;
+pub const XTK_KEY_CODE_K: XtkKeyCode = 41;
+pub const XTK_KEY_CODE_L: XtkKeyCode = 42;
+pub const XTK_KEY_CODE_M: XtkKeyCode = 43;
+pub const XTK_KEY_CODE_N: XtkKeyCode = 44;
+pub const XTK_KEY_CODE_O: XtkKeyCode = 45;
+pub const XTK_KEY_CODE_P: XtkKeyCode = 46;
+pub const XTK_KEY_CODE_Q: XtkKeyCode = 47;
+pub const XTK_KEY_CODE_R: XtkKeyCode = 48;
+pub const XTK_KEY_CODE_S: XtkKeyCode = 49;
+pub const XTK_KEY_CODE_T: XtkKeyCode = 50;
+pub const XTK_KEY_CODE_U: XtkKeyCode = 51;
+pub const XTK_KEY_CODE_V: XtkKeyCode = 52;
+pub const XTK_KEY_CODE_W: XtkKeyCode = 53;
+pub const XTK_KEY_CODE_X: XtkKeyCode = 54;
+pub const XTK_KEY_CODE_Y: XtkKeyCode = 55;
+pub const XTK_KEY_CODE_Z: XtkKeyCode = 56;
+pub const XTK_KEY_CODE_NUMPAD0: XtkKeyCode = 57;
+pub const XTK_KEY_CODE_NUMPAD1: XtkKeyCode = 58;
+pub const XTK_KEY_CODE_NUMPAD2: XtkKeyCode = 59;
+pub const XTK_KEY_CODE_NUMPAD3: XtkKeyCode = 60;
+pub const XTK_KEY_CODE_NUMPAD4: XtkKeyCode = 61;
+pub const XTK_KEY_CODE_NUMPAD5: XtkKeyCode = 62;
+pub const XTK_KEY_CODE_NUMPAD6: XtkKeyCode = 63;
+pub const XTK_KEY_CODE_NUMPAD7: XtkKeyCode = 64;
+pub const XTK_KEY_CODE_NUMPAD8: XtkKeyCode = 65;
+pub const XTK_KEY_CODE_NUMPAD9: XtkKeyCode = 66;
+pub const XTK_KEY_CODE_MULTIPLY: XtkKeyCode = 67;
+pub const XTK_KEY_CODE_ADD: XtkKeyCode = 68;
+pub const XTK_KEY_CODE_SUBTRACT: XtkKeyCode = 69;
+pub const XTK_KEY_CODE_DECIMAL: XtkKeyCode = 70;
+pub const XTK_KEY_CODE_DIVIDE: XtkKeyCode = 71;
+pub const XTK_KEY_CODE_F1: XtkKeyCode = 72;
+pub const XTK_KEY_CODE_F2: XtkKeyCode = 73;
+pub const XTK_KEY_CODE_F3: XtkKeyCode = 74;
+pub const XTK_KEY_CODE_F4: XtkKeyCode = 75;
+pub const XTK_KEY_CODE_F5: XtkKeyCode = 76;
+pub const XTK_KEY_CODE_F6: XtkKeyCode = 77;
+pub const XTK_KEY_CODE_F7: XtkKeyCode = 78;
+pub const XTK_KEY_CODE_F8: XtkKeyCode = 79;
+pub const XTK_KEY_CODE_F9: XtkKeyCode = 80;
+pub const XTK_KEY_CODE_F10: XtkKeyCode = 81;
+pub const XTK_KEY_CODE_F11: XtkKeyCode = 82;
+pub const XTK_KEY_CODE_F12: XtkKeyCode = 83;
+pub const XTK_KEY_CODE_MINUS: XtkKeyCode = 84;
+pub const XTK_KEY_CODE_EQUAL: XtkKeyCode = 85;
+pub const XTK_KEY_CODE_BRACKET_LEFT: XtkKeyCode = 86;
+pub const XTK_KEY_CODE_BRACKET_RIGHT: XtkKeyCode = 87;
+pub const XTK_KEY_CODE_BACKSLASH: XtkKeyCode = 88;
+pub const XTK_KEY_CODE_SEMICOLON: XtkKeyCode = 89;
+pub const XTK_KEY_CODE_QUOTE: XtkKeyCode = 90;
+pub const XTK_KEY_CODE_COMMA: XtkKeyCode = 91;
+pub const XTK_KEY_CODE_PERIOD: XtkKeyCode = 92;
+pub const XTK_KEY_CODE_SLASH: XtkKeyCode = 93;
+pub const XTK_KEY_CODE_GRAVE: XtkKeyCode = 94;
+pub type XtkKeyCode = ::core::ffi::c_uint;
+pub const XTK_KEY_MOD_NONE: XtkKeyMod = 0;
+pub const XTK_KEY_MOD_SHIFT: XtkKeyMod = 1;
+pub const XTK_KEY_MOD_CTRL: XtkKeyMod = 2;
+pub const XTK_KEY_MOD_ALT: XtkKeyMod = 4;
+pub const XTK_KEY_MOD_META: XtkKeyMod = 8;
+pub const XTK_KEY_MOD_REPEAT: XtkKeyMod = 16;
+pub type XtkKeyMod = ::core::ffi::c_uint;
 pub type XtkCtrl = u64;
 pub type XtkResource = u64;
 pub type XtkCtrlId = u32;
@@ -544,6 +657,7 @@ pub const XTK_EVENT_PAYLOAD_RANGE: XtkEventPayloadKind = 9;
 pub const XTK_EVENT_PAYLOAD_WINDOW: XtkEventPayloadKind = 10;
 pub const XTK_EVENT_PAYLOAD_SCROLL: XtkEventPayloadKind = 11;
 pub const XTK_EVENT_PAYLOAD_MOVE: XtkEventPayloadKind = 12;
+pub const XTK_EVENT_PAYLOAD_KEY: XtkEventPayloadKind = 13;
 pub type XtkEventPayloadKind = ::core::ffi::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -861,6 +975,7 @@ pub union XtkEventPayload__bindgen_ty_1 {
     pub window: XtkEventPayload__bindgen_ty_1__bindgen_ty_6,
     pub scroll: XtkEventPayload__bindgen_ty_1__bindgen_ty_7,
     pub move_: XtkEventPayload__bindgen_ty_1__bindgen_ty_8,
+    pub key: XtkEventPayload__bindgen_ty_1__bindgen_ty_9,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -913,6 +1028,12 @@ pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_7 {
 pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_8 {
     pub from: i32,
     pub to: i32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_9 {
+    pub code: u32,
+    pub mods: u32,
 }
 #[repr(C)]
 #[derive(Copy, Clone)]
@@ -1628,6 +1749,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn xtk_catalog_standard(id: XtkCtrlId) -> bool;
+}
+unsafe extern "C" {
+    pub fn xtk_catalog_tabstop(id: XtkCtrlId) -> bool;
 }
 unsafe extern "C" {
     pub fn xtk_catalog_mirrors(

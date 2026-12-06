@@ -1,5 +1,5 @@
 use crate::common;
-use oxent::{A11y, El, FlexAlign, FlexWrap, FontWeight, Ui};
+use oxent::{A11y, El, FlexAlign, FlexWrap, FontWeight, TextTrim, Ui};
 
 const RAMP: [(&str, f32, bool); 8] = [
     ("Caption — 12", 12.0, false),
@@ -59,6 +59,30 @@ pub fn view<'ui>(_: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         ui.fonticon("Forward").mirrorrtl(true),
                     )),
                 ),
+            ),
+            common::example(
+                ui,
+                "Multiline wrapping, truncation, and text selection.",
+                ui.card().gap(12).items(FlexAlign::Stretch).children((
+                    ui.text(
+                        "Project Xent shapes DirectWrite paragraphs across scripts, wrapping cleanly inside responsive containers while preserving line metrics and baseline rhythm.",
+                    )
+                    .fontsize(14)
+                    .textwrap(true),
+                    ui.text(
+                        "When vertical space is limited, setting max_lines to 2 with word_ellipsis truncates overflowing prose neatly at a word boundary without clipping stacked glyphs or descenders.",
+                    )
+                    .fontsize(14)
+                    .textwrap(true)
+                    .maxlines(2)
+                    .trim(TextTrim::WordEllipsis),
+                    ui.text(
+                        "Selectable paragraph:\nDrag with the mouse or use Shift+Arrow keys and Ctrl+C to copy across multiple lines.",
+                    )
+                    .fontsize(14)
+                    .textwrap(true)
+                    .selectable(true),
+                )),
             ),
         ))
         .into()

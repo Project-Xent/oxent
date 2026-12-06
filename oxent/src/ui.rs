@@ -1,4 +1,4 @@
-use crate::{ScrollPos, TreeNode, Value};
+use crate::{KeyEvent, ScrollPos, TreeNode, Value};
 use core::any::Any;
 use core::cell::RefCell;
 use core::hash::{Hash, Hasher};
@@ -7,7 +7,7 @@ use oxent_sys as sys;
 use std::collections::hash_map::DefaultHasher;
 use std::rc::Rc;
 
-pub(crate) type Erased = Rc<dyn Fn(&sys::XtkEventPayload) -> Box<dyn Any>>;
+pub(crate) type Erased = Rc<dyn Fn(&sys::XtkEventPayload) -> Option<(Box<dyn Any>, u32)>>;
 pub(crate) type Lift<M> = Rc<dyn Fn(M) -> Box<dyn Any>>;
 pub(crate) type ItemFn<'ui> = Rc<dyn Fn(usize) -> u32 + 'ui>;
 type MemoFn<'ui> = Box<dyn FnOnce() -> u32 + 'ui>;
@@ -333,7 +333,21 @@ impl<'ui, M: 'static> El<'ui, M> {
 
     pub(crate) fn on(&self, event: u32, f: impl Fn(&sys::XtkEventPayload) -> M + 'static) {
         let lift = self.lift.clone();
-        self.arena().hook(self.id, event, Rc::new(move |p| lift(f(p))));
+        self.arena().hook(self.id, event, Rc::new(move |p| Some((lift(f(p)), sys::XTK_EVENT_HANDLED))));
+    }
+
+    pub(crate) fn on_key(&self, event: u32, f: impl Fn(KeyEvent) -> Option<M> + 'static) {
+        let lift = self.lift.clone();
+        self.arena().hook(
+            self.id,
+            event,
+            Rc::new(move |p| {
+                let k = unsafe { p.u.key };
+                f(KeyEvent::from_raw(k.code, k.mods)).map(|m| {
+                    (lift(m), sys::XTK_EVENT_HANDLED | sys::XTK_EVENT_PREVENT_DEFAULT | sys::XTK_EVENT_STOP_PROPAGATION)
+                })
+            }),
+        );
     }
 
     pub(crate) fn on_value(&self, event: u32, msg: M)
