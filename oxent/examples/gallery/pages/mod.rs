@@ -67,6 +67,7 @@ pages! {
     scroll_bar => ScrollBar,
     image => Image,
     person_picture => PersonPicture,
+    shapes => Shapes,
     motion => Motion,
     commandbar => Commandbar,
     menus => Menus,

@@ -1,3 +1,4 @@
+#include <xent/xent_display.h>
 #include <xtk/xtk_scene.h>
 #include <xtk/xtk_channel.h>
 #include <xtk/xtk_catalog.h>

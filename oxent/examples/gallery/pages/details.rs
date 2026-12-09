@@ -30,11 +30,14 @@ pub struct State {
     desc: bool,
     order: [usize; COLS],
     widths: [f32; COLS],
+    scroll_x: f32,
+    ctx_act: i32,
+    ctx_row: i32,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { sort: 0, desc: false, order: [0, 1, 2, 3], widths: [260.0, 200.0, 160.0, 120.0] }
+        State { sort: 0, desc: false, order: [0, 1, 2, 3], widths: [340.0, 280.0, 240.0, 200.0], scroll_x: 0.0, ctx_act: -1, ctx_row: -1 }
     }
 }
 
@@ -44,6 +47,8 @@ pub enum Msg {
     Resize(usize, f32),
     Fit(usize),
     Reorder(usize, i32),
+    Scroll(f32),
+    Ctx(i32, usize),
 }
 
 fn fit_width(col: usize) -> f32 {
@@ -68,6 +73,11 @@ pub fn update(s: &mut State, msg: Msg) {
             order.insert(to as usize, col);
             let _ = from;
             s.order.copy_from_slice(&order);
+        }
+        Msg::Scroll(x) => s.scroll_x = x,
+        Msg::Ctx(act, row) => {
+            s.ctx_act = act;
+            s.ctx_row = row as i32;
         }
     }
 }
@@ -100,11 +110,12 @@ fn column<'ui>(ui: &Ui<'ui, Msg>, s: &State, col: usize) -> El<'ui, Msg> {
 }
 
 fn details_row<'ui>(ui: &Ui<'ui, Msg>, s: &State, rows: &[usize], index: usize) -> El<'ui, Msg> {
+    let row_idx = rows[index];
     let cells: Vec<El<'ui, Msg>> = s
         .order
         .iter()
         .map(|&col| {
-            ui.text(DATA[rows[index]].cells[col])
+            ui.text(DATA[row_idx].cells[col])
                 .w(s.widths[col] - CELL_PAD)
                 .ml(CELL_PAD)
                 .fontsize(if col > 0 { 12 } else { 14 })
@@ -113,23 +124,56 @@ fn details_row<'ui>(ui: &Ui<'ui, Msg>, s: &State, rows: &[usize], index: usize) 
                 .into()
         })
         .collect();
-    ui.row().items(FlexAlign::Center).children(cells).into()
+    ui.row()
+        .items(FlexAlign::Center)
+        .children(cells)
+        .context_menu((
+            ui.menuitem("Open item").icon("OpenInNewWindow").on_invoke(Msg::Ctx(0, row_idx)),
+            ui.menuitem("Copy name").icon("Copy").on_invoke(Msg::Ctx(1, row_idx)),
+            ui.menusep(),
+            ui.menuitem("Properties").icon("Info").on_invoke(Msg::Ctx(2, row_idx)),
+        ))
+        .into()
 }
 
 pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
     let rows = sorted_rows(s);
     let heads: Vec<El<'ui, Msg>> = s.order.iter().map(|&col| column(ui, s, col)).collect();
-    let header = ui.row().padding(16, 0, 12, 0).fill(false).child(ui.colheader().children(heads));
+    let total_w: f32 = s.widths.iter().sum();
+    let header = ui.colheader().x(s.scroll_x).on_scroll(|p| Msg::Scroll(p.x)).ml(16).mr(12).children(heads);
     let count = rows.len();
+    let list = ui
+        .list()
+        .h(380)
+        .itemh(36)
+        .contentw(total_w + 28.0)
+        .x(s.scroll_x)
+        .y(f32::NAN)
+        .on_scroll(|p| Msg::Scroll(p.x))
+        .items(count, move |ui, i| details_row(ui, s, &rows, i));
+    let table = ui.card().items(FlexAlign::Stretch).context_menu((
+        ui.menuitem("Reset sort").icon("Sort").on_invoke(Msg::Sort(0)),
+        ui.menuitem("Fit first column").icon("AutoEnhanceOn").on_invoke(Msg::Fit(0)),
+    )).child(ui.column().items(FlexAlign::Stretch).children((header, list)));
+    let act = match s.ctx_act {
+        0 => Some("Open item"),
+        1 => Some("Copy name"),
+        2 => Some("Properties"),
+        _ => None,
+    };
+    let status = match (act, usize::try_from(s.ctx_row)) {
+        (Some(a), Ok(r)) if r < DATA.len() => format!("Scroll X: {:.0} px | Context menu: {a} \"{}\"", s.scroll_x, DATA[r].cells[0]),
+        _ => format!("Scroll X: {:.0} px | Right-click any row for ContextFlyout", s.scroll_x),
+    };
     ui.column()
         .gap(20)
         .items(FlexAlign::Stretch)
         .children((
-            common::header(ui, "Details header", "File Explorer's column header over a list, as Files builds it."),
+            common::header(ui, "Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
             common::example(
                 ui,
-                "Click a header to sort, drag a divider to resize, double-click it to fit, drag a header to reorder.",
-                ui.list().h(420).itemh(36).child(header).items(count, move |ui, i| details_row(ui, s, &rows, i)),
+                "Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.",
+                ui.column().gap(8).items(FlexAlign::Stretch).children((table, ui.text(status).fontsize(12))),
             ),
         ))
         .into()

@@ -1,4 +1,4 @@
-use crate::{KeyEvent, ScrollPos, TreeNode, Value};
+use crate::{FillRule, KeyEvent, LineCap, LineJoin, LinearGrad, ScrollPos, SelRange, TreeNode, Value};
 use core::any::Any;
 use core::cell::RefCell;
 use core::hash::{Hash, Hasher};
@@ -195,6 +195,43 @@ impl<'ui> Arena<'ui> {
         self.set(el, id, Val::Bytes(start, b.len() as u32));
     }
 
+    pub(crate) fn set_selranges(&self, el: u32, id: u32, ranges: &[SelRange]) {
+        let mut raw = Vec::with_capacity(ranges.len() * 8);
+        for r in ranges {
+            raw.extend_from_slice(&r.first.to_le_bytes());
+            raw.extend_from_slice(&r.last.to_le_bytes());
+        }
+        self.set_bytes(el, id, &raw);
+    }
+
+    pub(crate) fn set_grad(&self, el: u32, id: u32, g: LinearGrad) {
+        let mut raw = Vec::with_capacity(32);
+        for f in [g.x0, g.y0, g.x1, g.y1, g.s0, g.s1] {
+            raw.extend_from_slice(&f.to_le_bytes());
+        }
+        for c in [g.c0, g.c1] {
+            raw.extend_from_slice(&[(c >> 24) as u8, (c >> 16) as u8, (c >> 8) as u8, c as u8]);
+        }
+        self.set_bytes(el, id, &raw);
+    }
+
+    pub(crate) fn set_f32s(&self, el: u32, id: u32, xs: &[f32]) {
+        let mut raw = Vec::with_capacity(xs.len() * 4);
+        for &v in xs {
+            raw.extend_from_slice(&v.to_le_bytes());
+        }
+        self.set_bytes(el, id, &raw);
+    }
+
+    pub(crate) fn set_points(&self, el: u32, id: u32, pts: &[(f32, f32)]) {
+        let mut raw = Vec::with_capacity(pts.len() * 8);
+        for &(x, y) in pts {
+            raw.extend_from_slice(&x.to_le_bytes());
+            raw.extend_from_slice(&y.to_le_bytes());
+        }
+        self.set_bytes(el, id, &raw);
+    }
+
     pub(crate) fn hook(&self, el: u32, event: u32, h: Erased) {
         let mut guard = self.buf.borrow_mut();
         let buf = &mut *guard;
@@ -263,6 +300,10 @@ impl<'ui, M: 'static> Ui<'ui, M> {
         self.wrap(self.arena().push(ty), self.lift.clone())
     }
 
+    pub fn context_menu<K: Kids<'ui, M>>(&self, el: El<'ui, M>, items: K) -> El<'ui, M> {
+        el.context_menu(items)
+    }
+
     pub fn map<S: 'static>(
         &self,
         f: impl Fn(S) -> M + 'static,
@@ -314,7 +355,7 @@ impl<M: 'static> Clone for El<'_, M> {
 }
 
 impl<'ui, M: 'static> El<'ui, M> {
-    fn arena(&self) -> &Arena<'ui> {
+    pub(crate) fn arena(&self) -> &Arena<'ui> {
         unsafe { &*self.arena }
     }
 
@@ -407,6 +448,17 @@ impl<'ui, M: 'static> El<'ui, M> {
             (items.len() - 1) as u32
         };
         self.arena().with(self.id, |d| d.items = Some((count, idx)));
+    }
+
+    pub(crate) fn push_context_menu<K: Kids<'ui, M>>(&self, items: K) {
+        let fly = self.fresh(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly);
+        items.attach(&fly);
+        self.kid(fly.id);
+    }
+
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.push_context_menu(items);
+        self
     }
 
     pub(crate) fn kid(&self, kid: u32) {
@@ -551,6 +603,14 @@ pub(crate) mod payload {
     pub fn range(p: &sys::XtkEventPayload) -> (f32, f32) {
         unsafe { (p.u.range.start, p.u.range.end) }
     }
+    pub fn ranges(p: &sys::XtkEventPayload) -> (Vec<SelRange>, i32) {
+        let r = unsafe { p.u.ranges };
+        if r.data.is_null() || r.count == 0 {
+            return (Vec::new(), r.lead);
+        }
+        let s = unsafe { core::slice::from_raw_parts(r.data, r.count as usize) };
+        (s.iter().map(|x| SelRange { first: x.first, last: x.last }).collect(), r.lead)
+    }
     pub fn scroll(p: &sys::XtkEventPayload) -> ScrollPos {
         let s = unsafe { p.u.scroll };
         ScrollPos { x: s.x, y: s.y, max_x: s.max_x, max_y: s.max_y }
@@ -638,4 +698,326 @@ pub fn connected_coord<'ui, M: 'static>(el: impl Into<El<'ui, M>>, key: &str) ->
     let el = el.into();
     el.text(sys::XTK_PROP_CONNECTED_COORD, key);
     el
+}
+
+#[derive(Clone, Debug)]
+pub struct StrokeStyle {
+    pub width: f32,
+    pub miter_limit: f32,
+    pub dash_offset: f32,
+    pub start_cap: LineCap,
+    pub end_cap: LineCap,
+    pub dash_cap: LineCap,
+    pub join: LineJoin,
+    pub dashes: Vec<f32>,
+}
+
+impl Default for StrokeStyle {
+    fn default() -> Self {
+        StrokeStyle {
+            width: 1.0,
+            miter_limit: 10.0,
+            dash_offset: 0.0,
+            start_cap: LineCap::Flat,
+            end_cap: LineCap::Flat,
+            dash_cap: LineCap::Flat,
+            join: LineJoin::Miter,
+            dashes: Vec::new(),
+        }
+    }
+}
+
+pub struct Dl {
+    raw: *mut sys::XentDlBuilder,
+}
+
+fn dl_color(c: u32) -> sys::XentColor {
+    sys::XentColor { r: (c >> 24) as u8, g: (c >> 16) as u8, b: (c >> 8) as u8, a: c as u8 }
+}
+
+fn dl_grad(g: LinearGrad) -> sys::XentLinearGrad {
+    sys::XentLinearGrad {
+        x0: g.x0,
+        y0: g.y0,
+        x1: g.x1,
+        y1: g.y1,
+        s0: g.s0,
+        s1: g.s1,
+        c0: dl_color(g.c0),
+        c1: dl_color(g.c1),
+    }
+}
+
+fn dl_rect(x: f32, y: f32, w: f32, h: f32) -> sys::XentRect {
+    sys::XentRect { x, y, w, h }
+}
+
+impl Default for Dl {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Dl {
+    pub fn new() -> Self {
+        Dl { raw: unsafe { sys::xent_dl_begin() } }
+    }
+
+    pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: u32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillrect(self.raw, dl_rect(x, y, w, h), dl_color(color)) };
+        }
+        self
+    }
+
+    pub fn stroke_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: u32, width: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_strokerect(self.raw, dl_rect(x, y, w, h), dl_color(color), width) };
+        }
+        self
+    }
+
+    pub fn fill_rrect(&mut self, x: f32, y: f32, w: f32, h: f32, rx: f32, ry: f32, color: u32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillrrectxy(self.raw, dl_rect(x, y, w, h), rx, ry, dl_color(color)) };
+        }
+        self
+    }
+
+    pub fn stroke_rrect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        rx: f32,
+        ry: f32,
+        color: u32,
+        width: f32,
+    ) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_strokerrectxy(self.raw, dl_rect(x, y, w, h), rx, ry, dl_color(color), width) };
+        }
+        self
+    }
+
+    pub fn fill_rect_grad(&mut self, x: f32, y: f32, w: f32, h: f32, grad: LinearGrad) -> &mut Self {
+        let g = dl_grad(grad);
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillrectgrad(self.raw, dl_rect(x, y, w, h), &g) };
+        }
+        self
+    }
+
+    pub fn fill_ellipse(&mut self, x: f32, y: f32, w: f32, h: f32, color: u32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillellipse(self.raw, dl_rect(x, y, w, h), dl_color(color)) };
+        }
+        self
+    }
+
+    pub fn stroke_ellipse(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        color: u32,
+        width: f32,
+        cap: LineCap,
+    ) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe {
+                sys::xent_dl_strokeellipse(
+                    self.raw,
+                    dl_rect(x, y, w, h),
+                    dl_color(color),
+                    width,
+                    cap as sys::XentStrokeCap,
+                )
+            };
+        }
+        self
+    }
+
+    pub fn stroke_line(
+        &mut self,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        color: u32,
+        width: f32,
+        cap: LineCap,
+    ) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe {
+                sys::xent_dl_strokeline(self.raw, x0, y0, x1, y1, dl_color(color), width, cap as sys::XentStrokeCap)
+            };
+        }
+        self
+    }
+
+    pub fn path_begin(&mut self) -> u32 {
+        if self.raw.is_null() { 0 } else { unsafe { sys::xent_dl_pathbegin(self.raw) } }
+    }
+
+    pub fn path_move(&mut self, x: f32, y: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pathmove(self.raw, x, y) };
+        }
+        self
+    }
+
+    pub fn path_line(&mut self, x: f32, y: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pathline(self.raw, x, y) };
+        }
+        self
+    }
+
+    pub fn path_quad(&mut self, cx: f32, cy: f32, x: f32, y: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pathquad(self.raw, cx, cy, x, y) };
+        }
+        self
+    }
+
+    pub fn path_cubic(&mut self, c1x: f32, c1y: f32, c2x: f32, c2y: f32, x: f32, y: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pathcubic(self.raw, c1x, c1y, c2x, c2y, x, y) };
+        }
+        self
+    }
+
+    pub fn path_arc(
+        &mut self,
+        rx: f32,
+        ry: f32,
+        rot_deg: f32,
+        large_arc: bool,
+        sweep_cw: bool,
+        x: f32,
+        y: f32,
+    ) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_patharc(self.raw, rx, ry, rot_deg, large_arc, sweep_cw, x, y) };
+        }
+        self
+    }
+
+    pub fn path_close(&mut self) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pathclose(self.raw) };
+        }
+        self
+    }
+
+    pub fn fill_path(&mut self, path_idx: u32, rule: FillRule, color: u32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillpath(self.raw, path_idx, rule as sys::XentFillRule, dl_color(color)) };
+        }
+        self
+    }
+
+    pub fn fill_path_grad(&mut self, path_idx: u32, rule: FillRule, grad: LinearGrad) -> &mut Self {
+        let g = dl_grad(grad);
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_fillpathgrad(self.raw, path_idx, rule as sys::XentFillRule, &g) };
+        }
+        self
+    }
+
+    pub fn stroke_path(&mut self, path_idx: u32, stroke: &StrokeStyle, color: u32) -> &mut Self {
+        if !self.raw.is_null() {
+            let st = sys::XentStrokeStyle {
+                width: stroke.width,
+                miter_limit: stroke.miter_limit,
+                dash_offset: stroke.dash_offset,
+                start_cap: stroke.start_cap as sys::XentStrokeCap,
+                end_cap: stroke.end_cap as sys::XentStrokeCap,
+                dash_cap: stroke.dash_cap as sys::XentStrokeCap,
+                join: stroke.join as sys::XentStrokeJoin,
+                dashes: if stroke.dashes.is_empty() { core::ptr::null() } else { stroke.dashes.as_ptr() },
+                ndash: stroke.dashes.len() as u32,
+            };
+            unsafe { sys::xent_dl_strokepath(self.raw, path_idx, &st, dl_color(color)) };
+        }
+        self
+    }
+
+    pub fn stroke_path_grad(&mut self, path_idx: u32, stroke: &StrokeStyle, grad: LinearGrad) -> &mut Self {
+        if !self.raw.is_null() {
+            let st = sys::XentStrokeStyle {
+                width: stroke.width,
+                miter_limit: stroke.miter_limit,
+                dash_offset: stroke.dash_offset,
+                start_cap: stroke.start_cap as sys::XentStrokeCap,
+                end_cap: stroke.end_cap as sys::XentStrokeCap,
+                dash_cap: stroke.dash_cap as sys::XentStrokeCap,
+                join: stroke.join as sys::XentStrokeJoin,
+                dashes: if stroke.dashes.is_empty() { core::ptr::null() } else { stroke.dashes.as_ptr() },
+                ndash: stroke.dashes.len() as u32,
+            };
+            let g = dl_grad(grad);
+            unsafe { sys::xent_dl_strokepathgrad(self.raw, path_idx, &st, &g) };
+        }
+        self
+    }
+
+    pub fn push_clip(&mut self, x: f32, y: f32, w: f32, h: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pushcliprect(self.raw, dl_rect(x, y, w, h)) };
+        }
+        self
+    }
+
+    pub fn pop_clip(&mut self) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_popclip(self.raw) };
+        }
+        self
+    }
+
+    pub fn push_opacity(&mut self, opacity: f32) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_pushopacity(self.raw, opacity) };
+        }
+        self
+    }
+
+    pub fn pop_opacity(&mut self) -> &mut Self {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_popopacity(self.raw) };
+        }
+        self
+    }
+
+    pub fn finish(mut self) -> Vec<u8> {
+        let raw = self.raw;
+        self.raw = core::ptr::null_mut();
+        if raw.is_null() {
+            return Vec::new();
+        }
+        let dl = unsafe { sys::xent_dl_end(raw) };
+        if dl.is_null() {
+            return Vec::new();
+        }
+        let need = unsafe { sys::xent_dl_encode(dl, core::ptr::null_mut(), 0) };
+        let mut buf = vec![0u8; need];
+        if need > 0 {
+            unsafe { sys::xent_dl_encode(dl, buf.as_mut_ptr() as *mut _, need) };
+        }
+        unsafe { sys::xent_dl_free(dl) };
+        buf
+    }
+}
+
+impl Drop for Dl {
+    fn drop(&mut self) {
+        if !self.raw.is_null() {
+            unsafe { sys::xent_dl_abort(self.raw) };
+            self.raw = core::ptr::null_mut();
+        }
+    }
 }

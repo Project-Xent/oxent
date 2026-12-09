@@ -65,7 +65,7 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                 ui,
                 "Live badge + group toggle.",
                 ui.card().gap(16).items(FlexAlign::Center).children((
-                    ui.avatar().w(96).h(96).text("Fluxent User").badgevalue(s.badge).group(s.group),
+                    ui.avatar().w(96).h(96).text("FluXent User").badgevalue(s.badge).group(s.group),
                     ui.row().gap(12).items(FlexAlign::Center).wrap(FlexWrap::Wrap).children((
                         ui.button("Badge -").on_invoke(Msg::Badge(-1)),
                         ui.text(format!("Badge: {}", s.badge)).fontsize(13),

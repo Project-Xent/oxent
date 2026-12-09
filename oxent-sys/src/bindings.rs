@@ -5,6 +5,599 @@ pub const XTK_MIRROR_MAX: u32 = 2;
 pub const XTK_IDENTITY_PATH_MAX: u32 = 32;
 pub const XTK_IDENTITY_KEY_MAX: u32 = 64;
 pub type wchar_t = ::core::ffi::c_ushort;
+pub const XENT_FLEX_JUSTIFY_START: XentFlexJustify = 0;
+pub const XENT_FLEX_JUSTIFY_END: XentFlexJustify = 1;
+pub const XENT_FLEX_JUSTIFY_CENTER: XentFlexJustify = 2;
+pub const XENT_FLEX_JUSTIFY_SPACE_BETWEEN: XentFlexJustify = 3;
+pub const XENT_FLEX_JUSTIFY_SPACE_AROUND: XentFlexJustify = 4;
+pub const XENT_FLEX_JUSTIFY_SPACE_EVENLY: XentFlexJustify = 5;
+pub type XentFlexJustify = ::core::ffi::c_uint;
+pub const XENT_FLEX_ALIGN_AUTO: XentFlexAlign = 0;
+pub const XENT_FLEX_ALIGN_START: XentFlexAlign = 1;
+pub const XENT_FLEX_ALIGN_END: XentFlexAlign = 2;
+pub const XENT_FLEX_ALIGN_CENTER: XentFlexAlign = 3;
+pub const XENT_FLEX_ALIGN_STRETCH: XentFlexAlign = 4;
+pub const XENT_FLEX_ALIGN_BASELINE: XentFlexAlign = 5;
+pub type XentFlexAlign = ::core::ffi::c_uint;
+pub const XENT_FLEX_NO_WRAP: XentFlexWrap = 0;
+pub const XENT_FLEX_WRAP: XentFlexWrap = 1;
+pub type XentFlexWrap = ::core::ffi::c_uint;
+pub const XENT_DIRECTION_INHERIT: XentDirection = 0;
+pub const XENT_DIRECTION_LTR: XentDirection = 1;
+pub const XENT_DIRECTION_RTL: XentDirection = 2;
+pub type XentDirection = ::core::ffi::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentRect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentPoint {
+    pub x: f32,
+    pub y: f32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentInsets {
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+}
+pub const XENT_TEXT_TRIM_NONE: XentTextTrim = 0;
+pub const XENT_TEXT_TRIM_CHAR: XentTextTrim = 1;
+pub const XENT_TEXT_TRIM_CHAR_ELLIPSIS: XentTextTrim = 2;
+pub const XENT_TEXT_TRIM_WORD: XentTextTrim = 3;
+pub const XENT_TEXT_TRIM_WORD_ELLIPSIS: XentTextTrim = 4;
+pub const XENT_TEXT_TRIM_PATH_ELLIPSIS: XentTextTrim = 5;
+pub type XentTextTrim = ::core::ffi::c_uint;
+pub type XentResourceId = u64;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentColor {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub a: u8,
+}
+pub const XENT_STROKE_CAP_FLAT: XentStrokeCap = 0;
+pub const XENT_STROKE_CAP_ROUND: XentStrokeCap = 1;
+pub const XENT_STROKE_CAP_SQUARE: XentStrokeCap = 2;
+pub const XENT_STROKE_CAP_TRIANGLE: XentStrokeCap = 3;
+pub type XentStrokeCap = ::core::ffi::c_uint;
+pub const XENT_STROKE_JOIN_MITER: XentStrokeJoin = 0;
+pub const XENT_STROKE_JOIN_BEVEL: XentStrokeJoin = 1;
+pub const XENT_STROKE_JOIN_ROUND: XentStrokeJoin = 2;
+pub type XentStrokeJoin = ::core::ffi::c_uint;
+pub const XENT_FILL_EVENODD: XentFillRule = 0;
+pub const XENT_FILL_NONZERO: XentFillRule = 1;
+pub type XentFillRule = ::core::ffi::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentStrokeStyle {
+    pub width: f32,
+    pub miter_limit: f32,
+    pub dash_offset: f32,
+    pub start_cap: XentStrokeCap,
+    pub end_cap: XentStrokeCap,
+    pub dash_cap: XentStrokeCap,
+    pub join: XentStrokeJoin,
+    pub dashes: *const f32,
+    pub ndash: u32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentAffine2 {
+    pub m00: f32,
+    pub m01: f32,
+    pub m02: f32,
+    pub m10: f32,
+    pub m11: f32,
+    pub m12: f32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentTextStyle {
+    pub font_size: f32,
+    pub font_weight: u16,
+    pub h_align: u8,
+    pub v_align: u8,
+    pub flags: u8,
+    pub max_lines: u8,
+    pub trim: XentTextTrim,
+    pub font_family: *const ::core::ffi::c_char,
+    pub locale: *const ::core::ffi::c_char,
+}
+pub const XENT_IMAGE_FIT_FILL: XentImageFit = 0;
+pub const XENT_IMAGE_FIT_UNIFORM: XentImageFit = 1;
+pub const XENT_IMAGE_FIT_UNIFORM_TO_FILL: XentImageFit = 2;
+pub const XENT_IMAGE_FIT_NONE: XentImageFit = 3;
+pub type XentImageFit = ::core::ffi::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentLinearGrad {
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub s0: f32,
+    pub s1: f32,
+    pub c0: XentColor,
+    pub c1: XentColor,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct XentDlCmd {
+    pub op: u16,
+    pub reserved: u16,
+    pub u: XentDlCmd__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union XentDlCmd__bindgen_ty_1 {
+    pub geom: XentDlCmd__bindgen_ty_1__bindgen_ty_1,
+    pub text: XentDlCmd__bindgen_ty_1__bindgen_ty_2,
+    pub image: XentDlCmd__bindgen_ty_1__bindgen_ty_3,
+    pub transform: XentDlCmd__bindgen_ty_1__bindgen_ty_4,
+    pub opacity: XentDlCmd__bindgen_ty_1__bindgen_ty_5,
+    pub ellipse: XentDlCmd__bindgen_ty_1__bindgen_ty_6,
+    pub arc: XentDlCmd__bindgen_ty_1__bindgen_ty_7,
+    pub line: XentDlCmd__bindgen_ty_1__bindgen_ty_8,
+    pub shape: XentDlCmd__bindgen_ty_1__bindgen_ty_9,
+    pub tri: XentDlCmd__bindgen_ty_1__bindgen_ty_10,
+    pub linear: XentDlCmd__bindgen_ty_1__bindgen_ty_11,
+    pub path: XentDlCmd__bindgen_ty_1__bindgen_ty_12,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_1 {
+    pub rect: XentRect,
+    pub color: XentColor,
+    pub stroke_width: f32,
+    pub radius: f32,
+    pub radius_y: f32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_2 {
+    pub bounds: XentRect,
+    pub text_offset: u32,
+    pub text_len: u32,
+    pub font_offset: u32,
+    pub font_len: u32,
+    pub locale_offset: u32,
+    pub locale_len: u32,
+    pub font_size: f32,
+    pub font_weight: u16,
+    pub h_align: u8,
+    pub v_align: u8,
+    pub flags: u8,
+    pub max_lines: u8,
+    pub trim: u8,
+    pub color: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_3 {
+    pub bounds: XentRect,
+    pub image: XentResourceId,
+    pub stretch: XentImageFit,
+    pub frame: u32,
+    pub nine: XentInsets,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_4 {
+    pub m: XentAffine2,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_5 {
+    pub opacity: f32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_6 {
+    pub bounds: XentRect,
+    pub color: XentColor,
+    pub stroke_width: f32,
+    pub cap: XentStrokeCap,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_7 {
+    pub bounds: XentRect,
+    pub start_deg: f32,
+    pub sweep_deg: f32,
+    pub stroke_width: f32,
+    pub cap: XentStrokeCap,
+    pub color: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_8 {
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub stroke_width: f32,
+    pub cap: XentStrokeCap,
+    pub color: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_9 {
+    pub bounds: XentRect,
+    pub shape: XentResourceId,
+    pub color: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_10 {
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub x2: f32,
+    pub y2: f32,
+    pub color: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_11 {
+    pub rect: XentRect,
+    pub radius: f32,
+    pub stroke_width: f32,
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub s0: f32,
+    pub s1: f32,
+    pub c0: XentColor,
+    pub c1: XentColor,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XentDlCmd__bindgen_ty_1__bindgen_ty_12 {
+    pub path_idx: u32,
+    pub dash_off: u32,
+    pub ndash: u32,
+    pub grad_off: u32,
+    pub stroke_width: f32,
+    pub miter_limit: f32,
+    pub dash_offset: f32,
+    pub fill_rule: u8,
+    pub start_cap: u8,
+    pub end_cap: u8,
+    pub dash_cap: u8,
+    pub join: u8,
+    pub color: XentColor,
+    pub color2: XentColor,
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct XentDlBuilder {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct XentDl {
+    _unused: [u8; 0],
+}
+unsafe extern "C" {
+    pub fn xent_dl_begin() -> *mut XentDlBuilder;
+}
+unsafe extern "C" {
+    pub fn xent_dl_abort(b: *mut XentDlBuilder);
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillrect(b: *mut XentDlBuilder, rect: XentRect, color: XentColor) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokerect(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        color: XentColor,
+        width: f32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillrrect(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        radius: f32,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokerrect(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        radius: f32,
+        color: XentColor,
+        width: f32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Copies `utf8`. The caller may free it."]
+    pub fn xent_dl_drawtext(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        utf8: *const ::core::ffi::c_char,
+        font_size: f32,
+        font_weight: u16,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Copies `utf8`. The caller may free it."]
+    pub fn xent_dl_drawtextstyle(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        utf8: *const ::core::ffi::c_char,
+        style: *const XentTextStyle,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_drawimg(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        image: XentResourceId,
+        stretch: XentImageFit,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_drawframe(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        image: XentResourceId,
+        stretch: XentImageFit,
+        frame: u32,
+        nine: XentInsets,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pushcliprect(b: *mut XentDlBuilder, rect: XentRect) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pushcliprrect(b: *mut XentDlBuilder, rect: XentRect, radius: f32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_popclip(b: *mut XentDlBuilder) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pushtransform(b: *mut XentDlBuilder, m: XentAffine2) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_poptransform(b: *mut XentDlBuilder) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pushopacity(b: *mut XentDlBuilder, opacity: f32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_popopacity(b: *mut XentDlBuilder) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillellipse(b: *mut XentDlBuilder, bounds: XentRect, color: XentColor) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokeellipse(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        color: XentColor,
+        width: f32,
+        cap: XentStrokeCap,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokearc(
+        b: *mut XentDlBuilder,
+        bounds: XentRect,
+        start_deg: f32,
+        sweep_deg: f32,
+        color: XentColor,
+        width: f32,
+        cap: XentStrokeCap,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokeline(
+        b: *mut XentDlBuilder,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        color: XentColor,
+        width: f32,
+        cap: XentStrokeCap,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pushclipellipse(b: *mut XentDlBuilder, bounds: XentRect) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillshape(
+        b: *mut XentDlBuilder,
+        shape: XentResourceId,
+        bounds: XentRect,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_filltri(
+        b: *mut XentDlBuilder,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        x2: f32,
+        y2: f32,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokerrectgrad(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        radius: f32,
+        width: f32,
+        grad: *const XentLinearGrad,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillrectgrad(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        grad: *const XentLinearGrad,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillrrectxy(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        rx: f32,
+        ry: f32,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokerrectxy(
+        b: *mut XentDlBuilder,
+        rect: XentRect,
+        rx: f32,
+        ry: f32,
+        color: XentColor,
+        width: f32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathbegin(b: *mut XentDlBuilder) -> u32;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathmove(b: *mut XentDlBuilder, x: f32, y: f32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathline(b: *mut XentDlBuilder, x: f32, y: f32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathquad(b: *mut XentDlBuilder, cx: f32, cy: f32, x: f32, y: f32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathcubic(
+        b: *mut XentDlBuilder,
+        c1x: f32,
+        c1y: f32,
+        c2x: f32,
+        c2y: f32,
+        x: f32,
+        y: f32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_patharc(
+        b: *mut XentDlBuilder,
+        rx: f32,
+        ry: f32,
+        rot_deg: f32,
+        large_arc: bool,
+        sweep_cw: bool,
+        x: f32,
+        y: f32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathclose(b: *mut XentDlBuilder) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillpath(
+        b: *mut XentDlBuilder,
+        path_idx: u32,
+        rule: XentFillRule,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_fillpathgrad(
+        b: *mut XentDlBuilder,
+        path_idx: u32,
+        rule: XentFillRule,
+        grad: *const XentLinearGrad,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokepath(
+        b: *mut XentDlBuilder,
+        path_idx: u32,
+        stroke: *const XentStrokeStyle,
+        color: XentColor,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_strokepathgrad(
+        b: *mut XentDlBuilder,
+        path_idx: u32,
+        stroke: *const XentStrokeStyle,
+        grad: *const XentLinearGrad,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Consumes `b`, including when a clip, transform, or opacity push is still open."]
+    pub fn xent_dl_end(b: *mut XentDlBuilder) -> *mut XentDl;
+}
+unsafe extern "C" {
+    pub fn xent_dl_clone(list: *const XentDl) -> *mut XentDl;
+}
+unsafe extern "C" {
+    pub fn xent_dl_free(list: *mut XentDl);
+}
+unsafe extern "C" {
+    #[doc = " Returns required byte size when `out_buf` is NULL or `buf_cap` is smaller than needed."]
+    pub fn xent_dl_encode(
+        list: *const XentDl,
+        out_buf: *mut ::core::ffi::c_void,
+        buf_cap: usize,
+    ) -> usize;
+}
+unsafe extern "C" {
+    #[doc = " Validates wire format and stack pairing; returns NULL on malformed input."]
+    pub fn xent_dl_decode(data: *const ::core::ffi::c_void, len: usize) -> *mut XentDl;
+}
+unsafe extern "C" {
+    pub fn xent_dl_ncmd(list: *const XentDl) -> u32;
+}
+unsafe extern "C" {
+    pub fn xent_dl_cmd(list: *const XentDl, index: u32) -> *const XentDlCmd;
+}
+unsafe extern "C" {
+    pub fn xent_dl_npath(list: *const XentDl) -> u32;
+}
+unsafe extern "C" {
+    pub fn xent_dl_pathdata(
+        list: *const XentDl,
+        path_idx: u32,
+        out_verbs: *mut *const u8,
+        out_nverb: *mut u32,
+        out_floats: *mut *const f32,
+        out_nfloat: *mut u32,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xent_dl_floats(list: *const XentDl, offset: u32, count: u32) -> *const f32;
+}
+unsafe extern "C" {
+    #[doc = " Points into `list` until `xent_dl_free`."]
+    pub fn xent_dl_text(list: *const XentDl, offset: u32, len: u32) -> *const ::core::ffi::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Mirrors `list` inside [0, width]. Text, images and shapes move but keep their pixels; text gains `XENT_DL_TEXT_RTL`, and `XENT_DL_TEXT_MIRRORABLE` text gains `XENT_DL_TEXT_FLIP`, which draws its glyphs flipped about the bounds' centre."]
+    pub fn xent_dl_mirror(list: *mut XentDl, width: f32);
+}
 pub const XTK_CTRL_INVALID: XtkCtrlType = 0;
 pub const XTK_CTRL_CONTAINER: XtkCtrlType = 1;
 pub const XTK_CTRL_TEXT: XtkCtrlType = 2;
@@ -101,7 +694,13 @@ pub const XTK_CTRL_CMDOVFROW: XtkCtrlType = 92;
 pub const XTK_CTRL_NAVSLOT: XtkCtrlType = 93;
 pub const XTK_CTRL_FRAME: XtkCtrlType = 94;
 pub const XTK_CTRL_FONTICON: XtkCtrlType = 95;
-pub const XTK_CTRL_TYPE_COUNT: XtkCtrlType = 96;
+pub const XTK_CTRL_RECTANGLE: XtkCtrlType = 96;
+pub const XTK_CTRL_ELLIPSE: XtkCtrlType = 97;
+pub const XTK_CTRL_LINE: XtkCtrlType = 98;
+pub const XTK_CTRL_POLYLINE: XtkCtrlType = 99;
+pub const XTK_CTRL_POLYGON: XtkCtrlType = 100;
+pub const XTK_CTRL_PATH: XtkCtrlType = 101;
+pub const XTK_CTRL_TYPE_COUNT: XtkCtrlType = 102;
 pub type XtkCtrlType = ::core::ffi::c_uint;
 pub const XTK_PROP_INVALID: XtkStandardPropertyId = 0;
 pub const XTK_PROP_WIDTH: XtkStandardPropertyId = 1;
@@ -158,178 +757,203 @@ pub const XTK_PROP_ITEM_INVOKED_ENABLED: XtkStandardPropertyId = 51;
 pub const XTK_PROP_MAX_VISIBLE: XtkStandardPropertyId = 52;
 pub const XTK_PROP_NAV_VISIBILITY: XtkStandardPropertyId = 53;
 pub const XTK_PROP_EXPANDED: XtkStandardPropertyId = 54;
-pub const XTK_PROP_CONTENT_HEIGHT: XtkStandardPropertyId = 55;
-pub const XTK_PROP_OPEN: XtkStandardPropertyId = 56;
-pub const XTK_PROP_MESSAGE: XtkStandardPropertyId = 57;
-pub const XTK_PROP_SEVERITY: XtkStandardPropertyId = 58;
-pub const XTK_PROP_CLOSABLE: XtkStandardPropertyId = 59;
-pub const XTK_PROP_PULL_DIRECTION: XtkStandardPropertyId = 60;
-pub const XTK_PROP_VISUALIZER_SIZE: XtkStandardPropertyId = 61;
-pub const XTK_PROP_THRESHOLD_RATIO: XtkStandardPropertyId = 62;
-pub const XTK_PROP_REFRESHING: XtkStandardPropertyId = 63;
-pub const XTK_PROP_NAV_MODEL: XtkStandardPropertyId = 64;
-pub const XTK_PROP_COMPONENT_PROPS: XtkStandardPropertyId = 65;
-pub const XTK_PROP_TICK_FREQUENCY: XtkStandardPropertyId = 66;
-pub const XTK_PROP_TICK_PLACEMENT: XtkStandardPropertyId = 67;
-pub const XTK_PROP_SLIDER_SNAPS_TO: XtkStandardPropertyId = 68;
-pub const XTK_PROP_SMALL_CHANGE: XtkStandardPropertyId = 69;
-pub const XTK_PROP_LARGE_CHANGE: XtkStandardPropertyId = 70;
-pub const XTK_PROP_WRAP: XtkStandardPropertyId = 71;
-pub const XTK_PROP_SUBTITLE: XtkStandardPropertyId = 72;
-pub const XTK_PROP_PRIMARY_TEXT: XtkStandardPropertyId = 73;
-pub const XTK_PROP_SECONDARY_TEXT: XtkStandardPropertyId = 74;
-pub const XTK_PROP_CLOSE_TEXT: XtkStandardPropertyId = 75;
-pub const XTK_PROP_ACTION_TEXT: XtkStandardPropertyId = 76;
-pub const XTK_PROP_PREFIX: XtkStandardPropertyId = 77;
-pub const XTK_PROP_SUFFIX: XtkStandardPropertyId = 78;
-pub const XTK_PROP_INITIALS: XtkStandardPropertyId = 79;
-pub const XTK_PROP_BADGE_GLYPH: XtkStandardPropertyId = 80;
-pub const XTK_PROP_BADGE_MODE: XtkStandardPropertyId = 81;
-pub const XTK_PROP_BADGE_VALUE: XtkStandardPropertyId = 82;
-pub const XTK_PROP_DISPLAY_MODE: XtkStandardPropertyId = 83;
-pub const XTK_PROP_PLACEMENT: XtkStandardPropertyId = 84;
-pub const XTK_PROP_TAIL_VISIBILITY: XtkStandardPropertyId = 85;
-pub const XTK_PROP_FIRST_BUTTON: XtkStandardPropertyId = 86;
-pub const XTK_PROP_PREVIOUS_BUTTON: XtkStandardPropertyId = 87;
-pub const XTK_PROP_NEXT_BUTTON: XtkStandardPropertyId = 88;
-pub const XTK_PROP_LAST_BUTTON: XtkStandardPropertyId = 89;
-pub const XTK_PROP_PANE_PLACEMENT: XtkStandardPropertyId = 90;
-pub const XTK_PROP_ACTION_ACCENT: XtkStandardPropertyId = 91;
-pub const XTK_PROP_UNTARGETED: XtkStandardPropertyId = 92;
-pub const XTK_PROP_LIGHT_DISMISS: XtkStandardPropertyId = 93;
-pub const XTK_PROP_IS_GROUP: XtkStandardPropertyId = 94;
-pub const XTK_PROP_READ_ONLY: XtkStandardPropertyId = 95;
-pub const XTK_PROP_CLEAR_ENABLED: XtkStandardPropertyId = 96;
-pub const XTK_PROP_BACK_DISABLED: XtkStandardPropertyId = 97;
-pub const XTK_PROP_INTEGRATE_WINDOW: XtkStandardPropertyId = 98;
-pub const XTK_PROP_HIDE_SPIN: XtkStandardPropertyId = 99;
-pub const XTK_PROP_SHOW_BACK: XtkStandardPropertyId = 100;
-pub const XTK_PROP_SHOW_PANE_TOGGLE: XtkStandardPropertyId = 101;
-pub const XTK_PROP_OPEN_PANE_LENGTH: XtkStandardPropertyId = 102;
-pub const XTK_PROP_COMPACT_PANE_LENGTH: XtkStandardPropertyId = 103;
-pub const XTK_PROP_PLACEMENT_MARGIN: XtkStandardPropertyId = 104;
-pub const XTK_PROP_PLACEHOLDER_F64: XtkStandardPropertyId = 105;
-pub const XTK_PROP_INITIAL_VALUE: XtkStandardPropertyId = 106;
-pub const XTK_PROP_URL: XtkStandardPropertyId = 107;
-pub const XTK_PROP_ADD_VISIBLE: XtkStandardPropertyId = 108;
-pub const XTK_PROP_VIEWPORT_SIZE: XtkStandardPropertyId = 109;
-pub const XTK_PROP_INDICATOR_MODE: XtkStandardPropertyId = 110;
-pub const XTK_PROP_SHOULD_LOOP: XtkStandardPropertyId = 111;
-pub const XTK_PROP_IS_THREE_STATE: XtkStandardPropertyId = 112;
-pub const XTK_PROP_PROGRESS_STATE: XtkStandardPropertyId = 113;
-pub const XTK_PROP_IS_RANGE: XtkStandardPropertyId = 114;
-pub const XTK_PROP_RANGE_START: XtkStandardPropertyId = 115;
-pub const XTK_PROP_RANGE_END: XtkStandardPropertyId = 116;
-pub const XTK_PROP_IS_EDITABLE: XtkStandardPropertyId = 117;
-pub const XTK_PROP_HEADER: XtkStandardPropertyId = 118;
-pub const XTK_PROP_DATE: XtkStandardPropertyId = 119;
-pub const XTK_PROP_TIME: XtkStandardPropertyId = 120;
-pub const XTK_PROP_MIN_YEAR: XtkStandardPropertyId = 121;
-pub const XTK_PROP_MAX_YEAR: XtkStandardPropertyId = 122;
-pub const XTK_PROP_MIN_DATE: XtkStandardPropertyId = 123;
-pub const XTK_PROP_MAX_DATE: XtkStandardPropertyId = 124;
-pub const XTK_PROP_FIRST_DAY: XtkStandardPropertyId = 125;
-pub const XTK_PROP_CLOCK: XtkStandardPropertyId = 126;
-pub const XTK_PROP_MINUTE_INCREMENT: XtkStandardPropertyId = 127;
-pub const XTK_PROP_COLOR: XtkStandardPropertyId = 128;
-pub const XTK_PROP_ALPHA_ENABLED: XtkStandardPropertyId = 129;
-pub const XTK_PROP_MORE_BUTTON_VISIBLE: XtkStandardPropertyId = 130;
-pub const XTK_PROP_SPECTRUM: XtkStandardPropertyId = 131;
-pub const XTK_PROP_PROGRESS_ACTIVE: XtkStandardPropertyId = 132;
-pub const XTK_PROP_PROGRESS_BORDER_WIDTH: XtkStandardPropertyId = 133;
-pub const XTK_PROP_MULTILINE: XtkStandardPropertyId = 134;
-pub const XTK_PROP_MAX_LINES: XtkStandardPropertyId = 135;
-pub const XTK_PROP_TEXT_TRIM: XtkStandardPropertyId = 136;
-pub const XTK_PROP_TEXT_WRAP: XtkStandardPropertyId = 137;
-pub const XTK_PROP_SELECTABLE: XtkStandardPropertyId = 138;
-pub const XTK_PROP_REALIZED_FIRST: XtkStandardPropertyId = 139;
-pub const XTK_PROP_SCROLL_X: XtkStandardPropertyId = 140;
-pub const XTK_PROP_SCROLL_Y: XtkStandardPropertyId = 141;
-pub const XTK_PROP_MIN_WIDTH: XtkStandardPropertyId = 142;
-pub const XTK_PROP_MAX_WIDTH: XtkStandardPropertyId = 143;
-pub const XTK_PROP_RESIZABLE: XtkStandardPropertyId = 144;
-pub const XTK_PROP_SORT_DIRECTION: XtkStandardPropertyId = 145;
-pub const XTK_PROP_IS_STICKY: XtkStandardPropertyId = 146;
-pub const XTK_PROP_CLOSED_DISPLAY_MODE: XtkStandardPropertyId = 147;
-pub const XTK_PROP_DEFAULT_LABEL_POSITION: XtkStandardPropertyId = 148;
-pub const XTK_PROP_OVERFLOW_BUTTON_VISIBILITY: XtkStandardPropertyId = 149;
-pub const XTK_PROP_DYNAMIC_OVERFLOW: XtkStandardPropertyId = 150;
-pub const XTK_PROP_SECONDARY: XtkStandardPropertyId = 151;
-pub const XTK_PROP_DYNAMIC_OVERFLOW_ORDER: XtkStandardPropertyId = 152;
-pub const XTK_PROP_LABEL_POSITION: XtkStandardPropertyId = 153;
-pub const XTK_PROP_ACCELERATOR_TEXT: XtkStandardPropertyId = 154;
-pub const XTK_PROP_DROP_OPERATION: XtkStandardPropertyId = 155;
-pub const XTK_PROP_DRAG_TEXT: XtkStandardPropertyId = 156;
-pub const XTK_PROP_DRAG_FILES: XtkStandardPropertyId = 157;
-pub const XTK_PROP_GROUPS: XtkStandardPropertyId = 158;
-pub const XTK_PROP_RECTANGLE_SELECTION: XtkStandardPropertyId = 159;
-pub const XTK_PROP_NINE_GRID_LEFT: XtkStandardPropertyId = 160;
-pub const XTK_PROP_NINE_GRID_TOP: XtkStandardPropertyId = 161;
-pub const XTK_PROP_NINE_GRID_RIGHT: XtkStandardPropertyId = 162;
-pub const XTK_PROP_NINE_GRID_BOTTOM: XtkStandardPropertyId = 163;
-pub const XTK_PROP_FLOW_DIRECTION: XtkStandardPropertyId = 164;
-pub const XTK_PROP_A11Y_NAME: XtkStandardPropertyId = 165;
-pub const XTK_PROP_A11Y_ID: XtkStandardPropertyId = 166;
-pub const XTK_PROP_A11Y_HELP: XtkStandardPropertyId = 167;
-pub const XTK_PROP_A11Y_DESCRIPTION: XtkStandardPropertyId = 168;
-pub const XTK_PROP_A11Y_ITEM_STATUS: XtkStandardPropertyId = 169;
-pub const XTK_PROP_A11Y_ITEM_TYPE: XtkStandardPropertyId = 170;
-pub const XTK_PROP_A11Y_CONTROL_TYPE: XtkStandardPropertyId = 171;
-pub const XTK_PROP_A11Y_ACCELERATOR: XtkStandardPropertyId = 172;
-pub const XTK_PROP_A11Y_ACCESS_KEY: XtkStandardPropertyId = 173;
-pub const XTK_PROP_A11Y_LANDMARK: XtkStandardPropertyId = 174;
-pub const XTK_PROP_A11Y_LANDMARK_NAME: XtkStandardPropertyId = 175;
-pub const XTK_PROP_A11Y_LIVE: XtkStandardPropertyId = 176;
-pub const XTK_PROP_A11Y_HEADING: XtkStandardPropertyId = 177;
-pub const XTK_PROP_A11Y_VIEW: XtkStandardPropertyId = 178;
-pub const XTK_PROP_A11Y_REQUIRED: XtkStandardPropertyId = 179;
-pub const XTK_PROP_A11Y_DATA_VALID: XtkStandardPropertyId = 180;
-pub const XTK_PROP_A11Y_PERIPHERAL: XtkStandardPropertyId = 181;
-pub const XTK_PROP_A11Y_DIALOG: XtkStandardPropertyId = 182;
-pub const XTK_PROP_A11Y_POSITION: XtkStandardPropertyId = 183;
-pub const XTK_PROP_A11Y_SIZE: XtkStandardPropertyId = 184;
-pub const XTK_PROP_A11Y_LEVEL: XtkStandardPropertyId = 185;
-pub const XTK_PROP_A11Y_CULTURE: XtkStandardPropertyId = 186;
-pub const XTK_PROP_A11Y_LABELED_BY: XtkStandardPropertyId = 187;
-pub const XTK_PROP_A11Y_DESCRIBED_BY: XtkStandardPropertyId = 188;
-pub const XTK_PROP_A11Y_FLOWS_TO: XtkStandardPropertyId = 189;
-pub const XTK_PROP_A11Y_FLOWS_FROM: XtkStandardPropertyId = 190;
-pub const XTK_PROP_A11Y_CONTROLLED: XtkStandardPropertyId = 191;
-pub const XTK_PROP_HIDE_ENDS: XtkStandardPropertyId = 192;
-pub const XTK_PROP_DIALOG_DEFAULT_BUTTON: XtkStandardPropertyId = 193;
-pub const XTK_PROP_BADGE_IMAGE_SOURCE: XtkStandardPropertyId = 194;
-pub const XTK_PROP_BADGE_TEXT: XtkStandardPropertyId = 195;
-pub const XTK_PROP_SETTINGS_VISIBLE: XtkStandardPropertyId = 196;
-pub const XTK_PROP_PANE_TITLE: XtkStandardPropertyId = 197;
-pub const XTK_PROP_NAV_SLOT: XtkStandardPropertyId = 198;
-pub const XTK_PROP_ALWAYS_SHOW_HEADER: XtkStandardPropertyId = 199;
-pub const XTK_PROP_NAV_BACK_BUTTON: XtkStandardPropertyId = 200;
-pub const XTK_PROP_NAV_BACK_ENABLED: XtkStandardPropertyId = 201;
-pub const XTK_PROP_STYLE_BG: XtkStandardPropertyId = 202;
-pub const XTK_PROP_STYLE_BORDER: XtkStandardPropertyId = 203;
-pub const XTK_PROP_STYLE_RADIUS: XtkStandardPropertyId = 204;
-pub const XTK_PROP_STYLE_BORDER_W: XtkStandardPropertyId = 205;
-pub const XTK_PROP_STYLE_OPACITY: XtkStandardPropertyId = 206;
-pub const XTK_PROP_STYLE_TX: XtkStandardPropertyId = 207;
-pub const XTK_PROP_STYLE_TY: XtkStandardPropertyId = 208;
-pub const XTK_PROP_STYLE_SX: XtkStandardPropertyId = 209;
-pub const XTK_PROP_STYLE_SY: XtkStandardPropertyId = 210;
-pub const XTK_PROP_STYLE_ROTATION: XtkStandardPropertyId = 211;
-pub const XTK_PROP_MOTION_IMPLICIT: XtkStandardPropertyId = 212;
-pub const XTK_PROP_MOTION_ENTER_EXIT: XtkStandardPropertyId = 213;
-pub const XTK_PROP_CONNECTED_KEY: XtkStandardPropertyId = 214;
-pub const XTK_PROP_CONNECTED_CONFIG: XtkStandardPropertyId = 215;
-pub const XTK_PROP_CONNECTED_COORD: XtkStandardPropertyId = 216;
-pub const XTK_PROP_FRAME_TRANSITION: XtkStandardPropertyId = 217;
-pub const XTK_PROP_FRAME_BACK: XtkStandardPropertyId = 218;
-pub const XTK_PROP_FRAME_PAGE_KEY: XtkStandardPropertyId = 219;
-pub const XTK_PROP_FONT_FAMILY: XtkStandardPropertyId = 220;
-pub const XTK_PROP_MIRROR_RTL: XtkStandardPropertyId = 221;
-pub const XTK_PROP_LANG: XtkStandardPropertyId = 222;
-pub const XTK_PROP_TAB_STOP: XtkStandardPropertyId = 223;
-pub const XTK_PROP_TAB_INDEX: XtkStandardPropertyId = 224;
-pub const XTK_PROP_TAB_NAV: XtkStandardPropertyId = 225;
-pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 226;
+pub const XTK_PROP_CONTENT_WIDTH: XtkStandardPropertyId = 55;
+pub const XTK_PROP_CONTENT_HEIGHT: XtkStandardPropertyId = 56;
+pub const XTK_PROP_OPEN: XtkStandardPropertyId = 57;
+pub const XTK_PROP_MESSAGE: XtkStandardPropertyId = 58;
+pub const XTK_PROP_SEVERITY: XtkStandardPropertyId = 59;
+pub const XTK_PROP_CLOSABLE: XtkStandardPropertyId = 60;
+pub const XTK_PROP_PULL_DIRECTION: XtkStandardPropertyId = 61;
+pub const XTK_PROP_VISUALIZER_SIZE: XtkStandardPropertyId = 62;
+pub const XTK_PROP_THRESHOLD_RATIO: XtkStandardPropertyId = 63;
+pub const XTK_PROP_REFRESHING: XtkStandardPropertyId = 64;
+pub const XTK_PROP_NAV_MODEL: XtkStandardPropertyId = 65;
+pub const XTK_PROP_COMPONENT_PROPS: XtkStandardPropertyId = 66;
+pub const XTK_PROP_TICK_FREQUENCY: XtkStandardPropertyId = 67;
+pub const XTK_PROP_TICK_PLACEMENT: XtkStandardPropertyId = 68;
+pub const XTK_PROP_SLIDER_SNAPS_TO: XtkStandardPropertyId = 69;
+pub const XTK_PROP_SMALL_CHANGE: XtkStandardPropertyId = 70;
+pub const XTK_PROP_LARGE_CHANGE: XtkStandardPropertyId = 71;
+pub const XTK_PROP_WRAP: XtkStandardPropertyId = 72;
+pub const XTK_PROP_SUBTITLE: XtkStandardPropertyId = 73;
+pub const XTK_PROP_PRIMARY_TEXT: XtkStandardPropertyId = 74;
+pub const XTK_PROP_SECONDARY_TEXT: XtkStandardPropertyId = 75;
+pub const XTK_PROP_CLOSE_TEXT: XtkStandardPropertyId = 76;
+pub const XTK_PROP_ACTION_TEXT: XtkStandardPropertyId = 77;
+pub const XTK_PROP_PREFIX: XtkStandardPropertyId = 78;
+pub const XTK_PROP_SUFFIX: XtkStandardPropertyId = 79;
+pub const XTK_PROP_INITIALS: XtkStandardPropertyId = 80;
+pub const XTK_PROP_BADGE_GLYPH: XtkStandardPropertyId = 81;
+pub const XTK_PROP_BADGE_MODE: XtkStandardPropertyId = 82;
+pub const XTK_PROP_BADGE_VALUE: XtkStandardPropertyId = 83;
+pub const XTK_PROP_DISPLAY_MODE: XtkStandardPropertyId = 84;
+pub const XTK_PROP_PLACEMENT: XtkStandardPropertyId = 85;
+pub const XTK_PROP_TAIL_VISIBILITY: XtkStandardPropertyId = 86;
+pub const XTK_PROP_FIRST_BUTTON: XtkStandardPropertyId = 87;
+pub const XTK_PROP_PREVIOUS_BUTTON: XtkStandardPropertyId = 88;
+pub const XTK_PROP_NEXT_BUTTON: XtkStandardPropertyId = 89;
+pub const XTK_PROP_LAST_BUTTON: XtkStandardPropertyId = 90;
+pub const XTK_PROP_PANE_PLACEMENT: XtkStandardPropertyId = 91;
+pub const XTK_PROP_ACTION_ACCENT: XtkStandardPropertyId = 92;
+pub const XTK_PROP_UNTARGETED: XtkStandardPropertyId = 93;
+pub const XTK_PROP_LIGHT_DISMISS: XtkStandardPropertyId = 94;
+pub const XTK_PROP_IS_GROUP: XtkStandardPropertyId = 95;
+pub const XTK_PROP_READ_ONLY: XtkStandardPropertyId = 96;
+pub const XTK_PROP_CLEAR_ENABLED: XtkStandardPropertyId = 97;
+pub const XTK_PROP_BACK_DISABLED: XtkStandardPropertyId = 98;
+pub const XTK_PROP_INTEGRATE_WINDOW: XtkStandardPropertyId = 99;
+pub const XTK_PROP_HIDE_SPIN: XtkStandardPropertyId = 100;
+pub const XTK_PROP_SHOW_BACK: XtkStandardPropertyId = 101;
+pub const XTK_PROP_SHOW_PANE_TOGGLE: XtkStandardPropertyId = 102;
+pub const XTK_PROP_OPEN_PANE_LENGTH: XtkStandardPropertyId = 103;
+pub const XTK_PROP_COMPACT_PANE_LENGTH: XtkStandardPropertyId = 104;
+pub const XTK_PROP_PLACEMENT_MARGIN: XtkStandardPropertyId = 105;
+pub const XTK_PROP_PLACEHOLDER_F64: XtkStandardPropertyId = 106;
+pub const XTK_PROP_INITIAL_VALUE: XtkStandardPropertyId = 107;
+pub const XTK_PROP_URL: XtkStandardPropertyId = 108;
+pub const XTK_PROP_ADD_VISIBLE: XtkStandardPropertyId = 109;
+pub const XTK_PROP_VIEWPORT_SIZE: XtkStandardPropertyId = 110;
+pub const XTK_PROP_INDICATOR_MODE: XtkStandardPropertyId = 111;
+pub const XTK_PROP_SHOULD_LOOP: XtkStandardPropertyId = 112;
+pub const XTK_PROP_IS_THREE_STATE: XtkStandardPropertyId = 113;
+pub const XTK_PROP_PROGRESS_STATE: XtkStandardPropertyId = 114;
+pub const XTK_PROP_IS_RANGE: XtkStandardPropertyId = 115;
+pub const XTK_PROP_RANGE_START: XtkStandardPropertyId = 116;
+pub const XTK_PROP_RANGE_END: XtkStandardPropertyId = 117;
+pub const XTK_PROP_IS_EDITABLE: XtkStandardPropertyId = 118;
+pub const XTK_PROP_HEADER: XtkStandardPropertyId = 119;
+pub const XTK_PROP_DATE: XtkStandardPropertyId = 120;
+pub const XTK_PROP_TIME: XtkStandardPropertyId = 121;
+pub const XTK_PROP_MIN_YEAR: XtkStandardPropertyId = 122;
+pub const XTK_PROP_MAX_YEAR: XtkStandardPropertyId = 123;
+pub const XTK_PROP_MIN_DATE: XtkStandardPropertyId = 124;
+pub const XTK_PROP_MAX_DATE: XtkStandardPropertyId = 125;
+pub const XTK_PROP_FIRST_DAY: XtkStandardPropertyId = 126;
+pub const XTK_PROP_CLOCK: XtkStandardPropertyId = 127;
+pub const XTK_PROP_MINUTE_INCREMENT: XtkStandardPropertyId = 128;
+pub const XTK_PROP_COLOR: XtkStandardPropertyId = 129;
+pub const XTK_PROP_ALPHA_ENABLED: XtkStandardPropertyId = 130;
+pub const XTK_PROP_MORE_BUTTON_VISIBLE: XtkStandardPropertyId = 131;
+pub const XTK_PROP_SPECTRUM: XtkStandardPropertyId = 132;
+pub const XTK_PROP_PROGRESS_ACTIVE: XtkStandardPropertyId = 133;
+pub const XTK_PROP_PROGRESS_BORDER_WIDTH: XtkStandardPropertyId = 134;
+pub const XTK_PROP_MULTILINE: XtkStandardPropertyId = 135;
+pub const XTK_PROP_MAX_LINES: XtkStandardPropertyId = 136;
+pub const XTK_PROP_TEXT_TRIM: XtkStandardPropertyId = 137;
+pub const XTK_PROP_TEXT_WRAP: XtkStandardPropertyId = 138;
+pub const XTK_PROP_SELECTABLE: XtkStandardPropertyId = 139;
+pub const XTK_PROP_REALIZED_FIRST: XtkStandardPropertyId = 140;
+pub const XTK_PROP_SCROLL_X: XtkStandardPropertyId = 141;
+pub const XTK_PROP_SCROLL_Y: XtkStandardPropertyId = 142;
+pub const XTK_PROP_MIN_WIDTH: XtkStandardPropertyId = 143;
+pub const XTK_PROP_MAX_WIDTH: XtkStandardPropertyId = 144;
+pub const XTK_PROP_RESIZABLE: XtkStandardPropertyId = 145;
+pub const XTK_PROP_SORT_DIRECTION: XtkStandardPropertyId = 146;
+pub const XTK_PROP_IS_STICKY: XtkStandardPropertyId = 147;
+pub const XTK_PROP_CLOSED_DISPLAY_MODE: XtkStandardPropertyId = 148;
+pub const XTK_PROP_DEFAULT_LABEL_POSITION: XtkStandardPropertyId = 149;
+pub const XTK_PROP_OVERFLOW_BUTTON_VISIBILITY: XtkStandardPropertyId = 150;
+pub const XTK_PROP_DYNAMIC_OVERFLOW: XtkStandardPropertyId = 151;
+pub const XTK_PROP_SECONDARY: XtkStandardPropertyId = 152;
+pub const XTK_PROP_DYNAMIC_OVERFLOW_ORDER: XtkStandardPropertyId = 153;
+pub const XTK_PROP_LABEL_POSITION: XtkStandardPropertyId = 154;
+pub const XTK_PROP_ACCELERATOR_TEXT: XtkStandardPropertyId = 155;
+pub const XTK_PROP_DROP_OPERATION: XtkStandardPropertyId = 156;
+pub const XTK_PROP_DRAG_TEXT: XtkStandardPropertyId = 157;
+pub const XTK_PROP_DRAG_FILES: XtkStandardPropertyId = 158;
+pub const XTK_PROP_GROUPS: XtkStandardPropertyId = 159;
+pub const XTK_PROP_RECTANGLE_SELECTION: XtkStandardPropertyId = 160;
+pub const XTK_PROP_NINE_GRID_LEFT: XtkStandardPropertyId = 161;
+pub const XTK_PROP_NINE_GRID_TOP: XtkStandardPropertyId = 162;
+pub const XTK_PROP_NINE_GRID_RIGHT: XtkStandardPropertyId = 163;
+pub const XTK_PROP_NINE_GRID_BOTTOM: XtkStandardPropertyId = 164;
+pub const XTK_PROP_FLOW_DIRECTION: XtkStandardPropertyId = 165;
+pub const XTK_PROP_A11Y_NAME: XtkStandardPropertyId = 166;
+pub const XTK_PROP_A11Y_ID: XtkStandardPropertyId = 167;
+pub const XTK_PROP_A11Y_HELP: XtkStandardPropertyId = 168;
+pub const XTK_PROP_A11Y_DESCRIPTION: XtkStandardPropertyId = 169;
+pub const XTK_PROP_A11Y_ITEM_STATUS: XtkStandardPropertyId = 170;
+pub const XTK_PROP_A11Y_ITEM_TYPE: XtkStandardPropertyId = 171;
+pub const XTK_PROP_A11Y_CONTROL_TYPE: XtkStandardPropertyId = 172;
+pub const XTK_PROP_A11Y_ACCELERATOR: XtkStandardPropertyId = 173;
+pub const XTK_PROP_A11Y_ACCESS_KEY: XtkStandardPropertyId = 174;
+pub const XTK_PROP_A11Y_LANDMARK: XtkStandardPropertyId = 175;
+pub const XTK_PROP_A11Y_LANDMARK_NAME: XtkStandardPropertyId = 176;
+pub const XTK_PROP_A11Y_LIVE: XtkStandardPropertyId = 177;
+pub const XTK_PROP_A11Y_HEADING: XtkStandardPropertyId = 178;
+pub const XTK_PROP_A11Y_VIEW: XtkStandardPropertyId = 179;
+pub const XTK_PROP_A11Y_REQUIRED: XtkStandardPropertyId = 180;
+pub const XTK_PROP_A11Y_DATA_VALID: XtkStandardPropertyId = 181;
+pub const XTK_PROP_A11Y_PERIPHERAL: XtkStandardPropertyId = 182;
+pub const XTK_PROP_A11Y_DIALOG: XtkStandardPropertyId = 183;
+pub const XTK_PROP_A11Y_POSITION: XtkStandardPropertyId = 184;
+pub const XTK_PROP_A11Y_SIZE: XtkStandardPropertyId = 185;
+pub const XTK_PROP_A11Y_LEVEL: XtkStandardPropertyId = 186;
+pub const XTK_PROP_A11Y_CULTURE: XtkStandardPropertyId = 187;
+pub const XTK_PROP_A11Y_LABELED_BY: XtkStandardPropertyId = 188;
+pub const XTK_PROP_A11Y_DESCRIBED_BY: XtkStandardPropertyId = 189;
+pub const XTK_PROP_A11Y_FLOWS_TO: XtkStandardPropertyId = 190;
+pub const XTK_PROP_A11Y_FLOWS_FROM: XtkStandardPropertyId = 191;
+pub const XTK_PROP_A11Y_CONTROLLED: XtkStandardPropertyId = 192;
+pub const XTK_PROP_HIDE_ENDS: XtkStandardPropertyId = 193;
+pub const XTK_PROP_DIALOG_DEFAULT_BUTTON: XtkStandardPropertyId = 194;
+pub const XTK_PROP_BADGE_IMAGE_SOURCE: XtkStandardPropertyId = 195;
+pub const XTK_PROP_BADGE_TEXT: XtkStandardPropertyId = 196;
+pub const XTK_PROP_SETTINGS_VISIBLE: XtkStandardPropertyId = 197;
+pub const XTK_PROP_PANE_TITLE: XtkStandardPropertyId = 198;
+pub const XTK_PROP_NAV_SLOT: XtkStandardPropertyId = 199;
+pub const XTK_PROP_ALWAYS_SHOW_HEADER: XtkStandardPropertyId = 200;
+pub const XTK_PROP_NAV_BACK_BUTTON: XtkStandardPropertyId = 201;
+pub const XTK_PROP_NAV_BACK_ENABLED: XtkStandardPropertyId = 202;
+pub const XTK_PROP_STYLE_BG: XtkStandardPropertyId = 203;
+pub const XTK_PROP_STYLE_BORDER: XtkStandardPropertyId = 204;
+pub const XTK_PROP_STYLE_RADIUS: XtkStandardPropertyId = 205;
+pub const XTK_PROP_STYLE_BORDER_W: XtkStandardPropertyId = 206;
+pub const XTK_PROP_STYLE_OPACITY: XtkStandardPropertyId = 207;
+pub const XTK_PROP_STYLE_TX: XtkStandardPropertyId = 208;
+pub const XTK_PROP_STYLE_TY: XtkStandardPropertyId = 209;
+pub const XTK_PROP_STYLE_SX: XtkStandardPropertyId = 210;
+pub const XTK_PROP_STYLE_SY: XtkStandardPropertyId = 211;
+pub const XTK_PROP_STYLE_ROTATION: XtkStandardPropertyId = 212;
+pub const XTK_PROP_MOTION_IMPLICIT: XtkStandardPropertyId = 213;
+pub const XTK_PROP_MOTION_ENTER_EXIT: XtkStandardPropertyId = 214;
+pub const XTK_PROP_CONNECTED_KEY: XtkStandardPropertyId = 215;
+pub const XTK_PROP_CONNECTED_CONFIG: XtkStandardPropertyId = 216;
+pub const XTK_PROP_CONNECTED_COORD: XtkStandardPropertyId = 217;
+pub const XTK_PROP_FRAME_TRANSITION: XtkStandardPropertyId = 218;
+pub const XTK_PROP_FRAME_BACK: XtkStandardPropertyId = 219;
+pub const XTK_PROP_FRAME_PAGE_KEY: XtkStandardPropertyId = 220;
+pub const XTK_PROP_FONT_FAMILY: XtkStandardPropertyId = 221;
+pub const XTK_PROP_MIRROR_RTL: XtkStandardPropertyId = 222;
+pub const XTK_PROP_LANG: XtkStandardPropertyId = 223;
+pub const XTK_PROP_TAB_STOP: XtkStandardPropertyId = 224;
+pub const XTK_PROP_TAB_INDEX: XtkStandardPropertyId = 225;
+pub const XTK_PROP_TAB_NAV: XtkStandardPropertyId = 226;
+pub const XTK_PROP_SELECTED_RANGES: XtkStandardPropertyId = 227;
+pub const XTK_PROP_CANVAS_DL: XtkStandardPropertyId = 228;
+pub const XTK_PROP_SHAPE_FILL: XtkStandardPropertyId = 229;
+pub const XTK_PROP_SHAPE_FILL_GRAD: XtkStandardPropertyId = 230;
+pub const XTK_PROP_SHAPE_STROKE: XtkStandardPropertyId = 231;
+pub const XTK_PROP_SHAPE_STROKE_GRAD: XtkStandardPropertyId = 232;
+pub const XTK_PROP_STROKE_WIDTH: XtkStandardPropertyId = 233;
+pub const XTK_PROP_STROKE_MITER_LIMIT: XtkStandardPropertyId = 234;
+pub const XTK_PROP_STROKE_START_CAP: XtkStandardPropertyId = 235;
+pub const XTK_PROP_STROKE_END_CAP: XtkStandardPropertyId = 236;
+pub const XTK_PROP_STROKE_DASH_CAP: XtkStandardPropertyId = 237;
+pub const XTK_PROP_STROKE_JOIN: XtkStandardPropertyId = 238;
+pub const XTK_PROP_STROKE_DASH_OFFSET: XtkStandardPropertyId = 239;
+pub const XTK_PROP_STROKE_DASH_ARRAY: XtkStandardPropertyId = 240;
+pub const XTK_PROP_SHAPE_STRETCH: XtkStandardPropertyId = 241;
+pub const XTK_PROP_RADIUS_X: XtkStandardPropertyId = 242;
+pub const XTK_PROP_RADIUS_Y: XtkStandardPropertyId = 243;
+pub const XTK_PROP_LINE_X1: XtkStandardPropertyId = 244;
+pub const XTK_PROP_LINE_Y1: XtkStandardPropertyId = 245;
+pub const XTK_PROP_LINE_X2: XtkStandardPropertyId = 246;
+pub const XTK_PROP_LINE_Y2: XtkStandardPropertyId = 247;
+pub const XTK_PROP_SHAPE_POINTS: XtkStandardPropertyId = 248;
+pub const XTK_PROP_FILL_RULE: XtkStandardPropertyId = 249;
+pub const XTK_PROP_PATH_DATA: XtkStandardPropertyId = 250;
+pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 251;
 pub type XtkStandardPropertyId = ::core::ffi::c_uint;
 pub const XTK_EVENT_INVALID: XtkStandardEventId = 0;
 pub const XTK_EVENT_INVOKE: XtkStandardEventId = 1;
@@ -366,7 +990,8 @@ pub const XTK_EVENT_IMAGE_FAILED: XtkStandardEventId = 31;
 pub const XTK_EVENT_MOVE: XtkStandardEventId = 32;
 pub const XTK_EVENT_KEY_DOWN: XtkStandardEventId = 33;
 pub const XTK_EVENT_KEY_UP: XtkStandardEventId = 34;
-pub const XTK_EVENT_STANDARD_COUNT: XtkStandardEventId = 35;
+pub const XTK_EVENT_SELECT_RANGES: XtkStandardEventId = 35;
+pub const XTK_EVENT_STANDARD_COUNT: XtkStandardEventId = 36;
 pub type XtkStandardEventId = ::core::ffi::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -613,6 +1238,29 @@ pub const XTK_KEY_MOD_ALT: XtkKeyMod = 4;
 pub const XTK_KEY_MOD_META: XtkKeyMod = 8;
 pub const XTK_KEY_MOD_REPEAT: XtkKeyMod = 16;
 pub type XtkKeyMod = ::core::ffi::c_uint;
+pub const XTK_STRETCH_NONE: XtkStretch = 0;
+pub const XTK_STRETCH_FILL: XtkStretch = 1;
+pub const XTK_STRETCH_UNIFORM: XtkStretch = 2;
+pub const XTK_STRETCH_UNIFORM_TO_FILL: XtkStretch = 3;
+pub type XtkStretch = ::core::ffi::c_uint;
+pub const XTK_FILL_EVENODD: XtkFillRule = 0;
+pub const XTK_FILL_NONZERO: XtkFillRule = 1;
+pub type XtkFillRule = ::core::ffi::c_uint;
+pub const XTK_CAP_FLAT: XtkLineCap = 0;
+pub const XTK_CAP_ROUND: XtkLineCap = 1;
+pub const XTK_CAP_SQUARE: XtkLineCap = 2;
+pub const XTK_CAP_TRIANGLE: XtkLineCap = 3;
+pub type XtkLineCap = ::core::ffi::c_uint;
+pub const XTK_JOIN_MITER: XtkLineJoin = 0;
+pub const XTK_JOIN_BEVEL: XtkLineJoin = 1;
+pub const XTK_JOIN_ROUND: XtkLineJoin = 2;
+pub type XtkLineJoin = ::core::ffi::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XtkSelRange {
+    pub first: i32,
+    pub last: i32,
+}
 pub type XtkCtrl = u64;
 pub type XtkResource = u64;
 pub type XtkCtrlId = u32;
@@ -658,6 +1306,7 @@ pub const XTK_EVENT_PAYLOAD_WINDOW: XtkEventPayloadKind = 10;
 pub const XTK_EVENT_PAYLOAD_SCROLL: XtkEventPayloadKind = 11;
 pub const XTK_EVENT_PAYLOAD_MOVE: XtkEventPayloadKind = 12;
 pub const XTK_EVENT_PAYLOAD_KEY: XtkEventPayloadKind = 13;
+pub const XTK_EVENT_PAYLOAD_RANGES: XtkEventPayloadKind = 14;
 pub type XtkEventPayloadKind = ::core::ffi::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -713,27 +1362,6 @@ pub struct XtkMsg {
     pub b: bool,
     pub ptr: *mut ::core::ffi::c_void,
 }
-pub const XENT_FLEX_JUSTIFY_START: XentFlexJustify = 0;
-pub const XENT_FLEX_JUSTIFY_END: XentFlexJustify = 1;
-pub const XENT_FLEX_JUSTIFY_CENTER: XentFlexJustify = 2;
-pub const XENT_FLEX_JUSTIFY_SPACE_BETWEEN: XentFlexJustify = 3;
-pub const XENT_FLEX_JUSTIFY_SPACE_AROUND: XentFlexJustify = 4;
-pub const XENT_FLEX_JUSTIFY_SPACE_EVENLY: XentFlexJustify = 5;
-pub type XentFlexJustify = ::core::ffi::c_uint;
-pub const XENT_FLEX_ALIGN_AUTO: XentFlexAlign = 0;
-pub const XENT_FLEX_ALIGN_START: XentFlexAlign = 1;
-pub const XENT_FLEX_ALIGN_END: XentFlexAlign = 2;
-pub const XENT_FLEX_ALIGN_CENTER: XentFlexAlign = 3;
-pub const XENT_FLEX_ALIGN_STRETCH: XentFlexAlign = 4;
-pub const XENT_FLEX_ALIGN_BASELINE: XentFlexAlign = 5;
-pub type XentFlexAlign = ::core::ffi::c_uint;
-pub const XENT_FLEX_NO_WRAP: XentFlexWrap = 0;
-pub const XENT_FLEX_WRAP: XentFlexWrap = 1;
-pub type XentFlexWrap = ::core::ffi::c_uint;
-pub const XENT_DIRECTION_INHERIT: XentDirection = 0;
-pub const XENT_DIRECTION_LTR: XentDirection = 1;
-pub const XENT_DIRECTION_RTL: XentDirection = 2;
-pub type XentDirection = ::core::ffi::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XtkModelVer {
@@ -976,6 +1604,7 @@ pub union XtkEventPayload__bindgen_ty_1 {
     pub scroll: XtkEventPayload__bindgen_ty_1__bindgen_ty_7,
     pub move_: XtkEventPayload__bindgen_ty_1__bindgen_ty_8,
     pub key: XtkEventPayload__bindgen_ty_1__bindgen_ty_9,
+    pub ranges: XtkEventPayload__bindgen_ty_1__bindgen_ty_10,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -1034,6 +1663,13 @@ pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_8 {
 pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_9 {
     pub code: u32,
     pub mods: u32,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct XtkEventPayload__bindgen_ty_1__bindgen_ty_10 {
+    pub data: *const XtkSelRange,
+    pub count: u32,
+    pub lead: i32,
 }
 #[repr(C)]
 #[derive(Copy, Clone)]
@@ -1453,6 +2089,33 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
+    pub fn xtk_txn_setbytes(
+        txn: *mut XtkTxn,
+        target: XtkNodeRef,
+        id: XtkPropertyId,
+        data: *const ::core::ffi::c_void,
+        len: u32,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xtk_txn_setselranges(
+        txn: *mut XtkTxn,
+        target: XtkNodeRef,
+        ranges: *const XtkSelRange,
+        count: u32,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xtk_txn_setdl(
+        txn: *mut XtkTxn,
+        target: XtkNodeRef,
+        dl: *const XentDl,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
     pub fn xtk_txn_insert(
         txn: *mut XtkTxn,
         parent: XtkNodeRef,
@@ -1610,6 +2273,44 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
+    pub fn xtk_ctrl_setbytes(
+        scene: *mut XtkScene,
+        control: XtkCtrl,
+        id: XtkPropertyId,
+        data: *const ::core::ffi::c_void,
+        len: u32,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn xtk_ctrl_setselranges(
+        scene: *mut XtkScene,
+        control: XtkCtrl,
+        ranges: *const XtkSelRange,
+        count: u32,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Returned slice borrows host storage valid until the next mutation to that control's selection."]
+    pub fn xtk_ctrl_selranges(
+        scene: *const XtkScene,
+        control: XtkCtrl,
+        out_ranges: *mut *const XtkSelRange,
+    ) -> u32;
+}
+unsafe extern "C" {
+    pub fn xtk_ctrl_selected(scene: *const XtkScene, control: XtkCtrl, index: i32) -> bool;
+}
+unsafe extern "C" {
+    pub fn xtk_ctrl_setdl(
+        scene: *mut XtkScene,
+        control: XtkCtrl,
+        dl: *const XentDl,
+        change: XtkChangeStamp,
+    ) -> bool;
+}
+unsafe extern "C" {
     pub fn xtk_ctrl_get(
         scene: *const XtkScene,
         control: XtkCtrl,
@@ -1645,7 +2346,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_bool(
+    pub fn xtk_channel_setbool(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1654,7 +2355,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_i32(
+    pub fn xtk_channel_seti32(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1663,7 +2364,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_f32(
+    pub fn xtk_channel_setf32(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1672,7 +2373,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_f64(
+    pub fn xtk_channel_setf64(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1681,7 +2382,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_enum(
+    pub fn xtk_channel_setenum(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1690,7 +2391,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_color(
+    pub fn xtk_channel_setcolor(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1699,7 +2400,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_resource(
+    pub fn xtk_channel_setresource(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -1708,7 +2409,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    pub fn xtk_channel_set_string(
+    pub fn xtk_channel_setstring(
         ch: *mut XtkChannel,
         target: XtkCtrl,
         id: XtkPropertyId,
@@ -2120,4 +2821,22 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub static flux_ctrl_fonticon: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_rectangle: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_ellipse: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_line: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_polyline: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_polygon: FluxControlModule;
+}
+unsafe extern "C" {
+    pub static flux_ctrl_path: FluxControlModule;
 }

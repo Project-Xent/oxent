@@ -13,7 +13,7 @@ pub use oxent_macros::Model;
 pub use oxent_sys as sys;
 pub use platform::{animations_enabled, image_source, nav_transition, set_animations, set_backdrop, system_dark};
 pub use reconcile::invalidate;
-pub use ui::{A11y, El, Kids, MotionOpts, Num, Style, Ui, connected, connected_coord, motion, styled};
+pub use ui::{A11y, Dl, El, Kids, MotionOpts, Num, StrokeStyle, Style, Ui, connected, connected_coord, motion, styled};
 
 pub trait App: Sized + 'static {
     type Msg: Clone + 'static;
@@ -32,6 +32,58 @@ pub enum Value {
     Str(String),
     Resource(u64),
     Bytes(Vec<u8>),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelRange {
+    pub first: i32,
+    pub last: i32,
+}
+
+impl SelRange {
+    pub const fn new(first: i32, last: i32) -> Self {
+        SelRange { first, last }
+    }
+
+    pub fn has(&self, index: i32) -> bool {
+        index >= self.first && index <= self.last
+    }
+}
+
+pub fn selranges_has(ranges: &[SelRange], index: i32) -> bool {
+    ranges
+        .binary_search_by(|r| {
+            if index < r.first {
+                core::cmp::Ordering::Greater
+            } else if index > r.last {
+                core::cmp::Ordering::Less
+            } else {
+                core::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
+pub fn selranges_count(ranges: &[SelRange]) -> usize {
+    ranges.iter().map(|r| if r.last >= r.first { (r.last - r.first + 1) as usize } else { 0 }).sum()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LinearGrad {
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub s0: f32,
+    pub s1: f32,
+    pub c0: u32,
+    pub c1: u32,
+}
+
+impl LinearGrad {
+    pub const fn new(x0: f32, y0: f32, x1: f32, y1: f32, c0: u32, c1: u32) -> Self {
+        LinearGrad { x0, y0, x1, y1, s0: 0.0, s1: 1.0, c0, c1 }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

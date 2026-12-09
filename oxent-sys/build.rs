@@ -54,6 +54,7 @@ fn lib_dir() -> PathBuf {
     let profile = if env::var("PROFILE").as_deref() == Ok("release") { "release" } else { "debug" };
     let tree = if arch() == "aarch64" { "arm64" } else { "x86_64" };
     let local = manifest.join("../../fluxent/build/mingw").join(tree).join(profile);
+    println!("cargo:rerun-if-changed={}", local.join("libfluxent.a").display());
     if local.join("libfluxent.a").exists() { local } else { manifest.join("native").join(arch()) }
 }
 

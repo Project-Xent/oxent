@@ -59,7 +59,7 @@ struct NodeState<A: App> {
     handlers: RefCell<Vec<(u32, Erased)>>,
     window: Cell<Option<(i32, i32, i32)>>,
     echo: Cell<sys::XtkChangeStamp>,
-    user_events: Cell<u32>,
+    user_events: Cell<u64>,
     stale: Cell<bool>,
     owner: Option<Weak<NodeState<A>>>,
 }
@@ -116,8 +116,8 @@ unsafe extern "C" fn trampoline<A: App>(arg: *mut c_void, event: *const sys::Xtk
     if event.change.revision > state.echo.get().revision {
         state.echo.set(event.change);
     }
-    if event.cause == sys::XTK_EVENT_CAUSE_USER && event.id < 32 {
-        state.user_events.set(state.user_events.get() | 1 << event.id);
+    if event.cause == sys::XTK_EVENT_CAUSE_USER && event.id < 64 {
+        state.user_events.set(state.user_events.get() | (1u64 << event.id));
     }
     let handler = match state.handlers.try_borrow() {
         Ok(hs) => hs.iter().find(|(id, _)| *id == event.id).map(|(_, h)| h.clone()),
@@ -450,8 +450,8 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
     fn forced(node: &Node<A>) -> Vec<u32> {
         let mask = node.state.user_events.replace(0);
         let mut ids = Vec::new();
-        for event in 1..32u32 {
-            if mask & (1 << event) == 0 {
+        for event in 1..sys::XTK_EVENT_STANDARD_COUNT {
+            if event >= 64 || mask & (1u64 << event) == 0 {
                 continue;
             }
             let mut out = [0u32; sys::XTK_MIRROR_MAX as usize];

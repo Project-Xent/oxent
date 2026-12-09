@@ -1,7 +1,7 @@
 #![allow(clippy::unnecessary_cast)]
 
 use crate::ui::{Model, Val, payload};
-use crate::{A11y, El, KeyEvent, Kids, Num, ScrollPos, TreeNode, Ui, Value};
+use crate::{A11y, El, KeyEvent, Kids, LinearGrad, Num, ScrollPos, SelRange, TreeNode, Ui, Value};
 use core::hash::Hash;
 use oxent_sys as sys;
 
@@ -129,6 +129,13 @@ pub enum DropOperation {
 pub enum ElementLabel {
     Default = sys::XTK_ELEMENT_LABEL_DEFAULT as u32,
     Collapsed = sys::XTK_ELEMENT_LABEL_COLLAPSED as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FillRule {
+    Evenodd = sys::XTK_FILL_EVENODD as u32,
+    Nonzero = sys::XTK_FILL_NONZERO as u32,
 }
 
 #[repr(u32)]
@@ -296,6 +303,23 @@ pub enum Landmark {
     Main = sys::XTK_LANDMARK_MAIN as u32,
     Navigation = sys::XTK_LANDMARK_NAVIGATION as u32,
     Search = sys::XTK_LANDMARK_SEARCH as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineCap {
+    Flat = sys::XTK_CAP_FLAT as u32,
+    Round = sys::XTK_CAP_ROUND as u32,
+    Square = sys::XTK_CAP_SQUARE as u32,
+    Triangle = sys::XTK_CAP_TRIANGLE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineJoin {
+    Miter = sys::XTK_JOIN_MITER as u32,
+    Bevel = sys::XTK_JOIN_BEVEL as u32,
+    Round = sys::XTK_JOIN_ROUND as u32,
 }
 
 #[repr(u32)]
@@ -477,6 +501,15 @@ pub enum SplitViewPanePlacement {
 pub enum StackDirection {
     Column = sys::XTK_STACK_COLUMN as u32,
     Row = sys::XTK_STACK_ROW as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Stretch {
+    None = sys::XTK_STRETCH_NONE as u32,
+    Fill = sys::XTK_STRETCH_FILL as u32,
+    Uniform = sys::XTK_STRETCH_UNIFORM as u32,
+    UniformToFill = sys::XTK_STRETCH_UNIFORM_TO_FILL as u32,
 }
 
 #[repr(u32)]
@@ -679,6 +712,10 @@ impl<'ui, M: 'static> Container<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -924,6 +961,10 @@ impl<'ui, M: 'static> Text<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1095,6 +1136,10 @@ impl<'ui, M: 'static> Button<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1249,6 +1294,10 @@ impl<'ui, M: 'static> Toggle<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1398,6 +1447,10 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -1563,6 +1616,10 @@ impl<'ui, M: 'static> Radio<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1711,6 +1768,10 @@ impl<'ui, M: 'static> Switch<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -1865,6 +1926,10 @@ impl<'ui, M: 'static> Slider<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2069,6 +2134,10 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -2223,6 +2292,10 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2447,6 +2520,10 @@ impl<'ui, M: 'static> Image<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -2617,6 +2694,10 @@ impl<'ui, M: 'static> Progress<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2817,6 +2898,10 @@ impl<'ui, M: 'static> List<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -2899,6 +2984,18 @@ impl<'ui, M: 'static> List<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -2909,6 +3006,10 @@ impl<'ui, M: 'static> List<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selranges(self, v: &[SelRange]) -> Self {
+        self.0.arena().set_selranges(self.0.id, sys::XTK_PROP_SELECTED_RANGES, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -2943,8 +3044,19 @@ impl<'ui, M: 'static> List<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
+    pub fn on_selectranges(self, f: impl Fn(Vec<SelRange>, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT_RANGES, move |p| {
+            let (a, b) = payload::ranges(p);
+            f(a, b)
+        });
+        self
+    }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -3005,6 +3117,10 @@ impl<'ui, M: 'static> Tab<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3144,6 +3260,10 @@ impl<'ui, M: 'static> Card<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3388,6 +3508,10 @@ impl<'ui, M: 'static> Divider<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -3526,6 +3650,10 @@ impl<'ui, M: 'static> Canvas<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -3586,6 +3714,10 @@ impl<'ui, M: 'static> Canvas<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn dl(self, v: &[u8]) -> Self {
+        self.0.arena().set_bytes(self.0.id, sys::XTK_PROP_CANVAS_DL, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -3663,6 +3795,10 @@ impl<'ui, M: 'static> Password<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3809,6 +3945,10 @@ impl<'ui, M: 'static> Number<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3974,6 +4114,10 @@ impl<'ui, M: 'static> Link<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4122,6 +4266,10 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -4275,6 +4423,10 @@ impl<'ui, M: 'static> Progressring<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -4435,6 +4587,10 @@ impl<'ui, M: 'static> Badge<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4585,6 +4741,10 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4729,6 +4889,10 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -4877,6 +5041,10 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5022,6 +5190,10 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -5184,6 +5356,10 @@ impl<'ui, M: 'static> Split<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5342,6 +5518,10 @@ impl<'ui, M: 'static> Combo<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -5514,6 +5694,10 @@ impl<'ui, M: 'static> Expander<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5658,6 +5842,10 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -5812,6 +6000,10 @@ impl<'ui, M: 'static> Expbody<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6057,6 +6249,10 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -6206,6 +6402,10 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6379,6 +6579,10 @@ impl<'ui, M: 'static> Dialogbody<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6623,6 +6827,10 @@ impl<'ui, M: 'static> Menubar<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -6760,6 +6968,10 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6917,6 +7129,10 @@ impl<'ui, M: 'static> Nav<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -7129,6 +7345,10 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7284,6 +7504,10 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -7463,6 +7687,10 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7618,6 +7846,10 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -7781,6 +8013,10 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7863,6 +8099,18 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -7873,6 +8121,10 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selranges(self, v: &[SelRange]) -> Self {
+        self.0.arena().set_selranges(self.0.id, sys::XTK_PROP_SELECTED_RANGES, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -7907,8 +8159,19 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
+    pub fn on_selectranges(self, f: impl Fn(Vec<SelRange>, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT_RANGES, move |p| {
+            let (a, b) = payload::ranges(p);
+            f(a, b)
+        });
+        self
+    }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -7971,6 +8234,10 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8053,6 +8320,18 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -8063,6 +8342,10 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selranges(self, v: &[SelRange]) -> Self {
+        self.0.arena().set_selranges(self.0.id, sys::XTK_PROP_SELECTED_RANGES, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8097,8 +8380,19 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
+    pub fn on_selectranges(self, f: impl Fn(Vec<SelRange>, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT_RANGES, move |p| {
+            let (a, b) = payload::ranges(p);
+            f(a, b)
+        });
+        self
+    }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -8161,6 +8455,10 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8243,6 +8541,18 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
         self
     }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -8281,6 +8591,10 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -8337,6 +8651,10 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -8425,6 +8743,18 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
         self.0.prop(sys::XTK_PROP_GAP, Val::F32(v.f32()));
         self
     }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -8435,6 +8765,10 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selranges(self, v: &[SelRange]) -> Self {
+        self.0.arena().set_selranges(self.0.id, sys::XTK_PROP_SELECTED_RANGES, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -8469,8 +8803,19 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
         self
     }
+    pub fn on_selectranges(self, f: impl Fn(Vec<SelRange>, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT_RANGES, move |p| {
+            let (a, b) = payload::ranges(p);
+            f(a, b)
+        });
+        self
+    }
     pub fn on_invoke(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_INVOKE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -8527,6 +8872,10 @@ impl<'ui, M: 'static> Flip<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -8680,6 +9029,10 @@ impl<'ui, M: 'static> Pips<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -8848,6 +9201,10 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9014,6 +9371,10 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9175,6 +9536,10 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -9350,6 +9715,10 @@ impl<'ui, M: 'static> Rating<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -9529,6 +9898,10 @@ impl<'ui, M: 'static> Selector<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9693,6 +10066,10 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9848,6 +10225,10 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -10012,6 +10393,10 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10168,6 +10553,10 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -10363,6 +10752,10 @@ impl<'ui, M: 'static> Tree<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10540,6 +10933,10 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10701,6 +11098,10 @@ impl<'ui, M: 'static> Refresh<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10853,6 +11254,10 @@ impl<'ui, M: 'static> Avatar<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11027,6 +11432,10 @@ impl<'ui, M: 'static> Pager<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11216,6 +11625,10 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11430,6 +11843,10 @@ impl<'ui, M: 'static> Splitpane<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11672,6 +12089,10 @@ impl<'ui, M: 'static> Splitbody<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11917,6 +12338,10 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12094,6 +12519,10 @@ impl<'ui, M: 'static> Scrollbar<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12266,6 +12695,10 @@ impl<'ui, M: 'static> Looping<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -12441,6 +12874,10 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12599,6 +13036,10 @@ impl<'ui, M: 'static> Timepicker<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12755,6 +13196,10 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -12922,6 +13367,10 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13080,6 +13529,10 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13130,6 +13583,10 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
         self.0.text(sys::XTK_PROP_LANG, v.as_ref());
         self
     }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -13168,6 +13625,10 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -13217,6 +13678,10 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13345,6 +13810,10 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13514,6 +13983,10 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13678,6 +14151,10 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13846,6 +14323,10 @@ impl<'ui, M: 'static> Appbarsep<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13988,6 +14469,10 @@ impl<'ui, M: 'static> Groupheader<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -14126,6 +14611,10 @@ impl<'ui, M: 'static> Navslot<'ui, M> {
         kids.attach(&self.0);
         self
     }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -14218,6 +14707,10 @@ impl<'ui, M: 'static> Frame<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14317,6 +14810,10 @@ impl<'ui, M: 'static> Fonticon<'ui, M> {
     }
     pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
         kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14442,6 +14939,1189 @@ impl<'ui, M: 'static> From<Fonticon<'ui, M>> for El<'ui, M> {
 }
 
 impl<'ui, M: 'static> Kids<'ui, M> for Fonticon<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Rectangle<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn rectangle(&self) -> Rectangle<'ui, M> {
+        let c = Rectangle(self.el(sys::XTK_CTRL_RECTANGLE, &raw const sys::flux_ctrl_rectangle));
+        c.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(sys::XTK_STRETCH_FILL as u32));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Rectangle<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn rx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_RADIUS_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn ry(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_RADIUS_Y, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Rectangle<'ui, M>> for El<'ui, M> {
+    fn from(c: Rectangle<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Rectangle<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Ellipse<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn ellipse(&self) -> Ellipse<'ui, M> {
+        let c = Ellipse(self.el(sys::XTK_CTRL_ELLIPSE, &raw const sys::flux_ctrl_ellipse));
+        c.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(sys::XTK_STRETCH_FILL as u32));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Ellipse<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Ellipse<'ui, M>> for El<'ui, M> {
+    fn from(c: Ellipse<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Ellipse<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Line<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn line(&self) -> Line<'ui, M> {
+        let c = Line(self.el(sys::XTK_CTRL_LINE, &raw const sys::flux_ctrl_line));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Line<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn x1(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LINE_X1, Val::F32(v.f32()));
+        self
+    }
+    pub fn y1(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LINE_Y1, Val::F32(v.f32()));
+        self
+    }
+    pub fn x2(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LINE_X2, Val::F32(v.f32()));
+        self
+    }
+    pub fn y2(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LINE_Y2, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Line<'ui, M>> for El<'ui, M> {
+    fn from(c: Line<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Line<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Polyline<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn polyline(&self) -> Polyline<'ui, M> {
+        let c = Polyline(self.el(sys::XTK_CTRL_POLYLINE, &raw const sys::flux_ctrl_polyline));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Polyline<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn fillrule(self, v: FillRule) -> Self {
+        self.0.prop(sys::XTK_PROP_FILL_RULE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn points(self, v: &[(f32, f32)]) -> Self {
+        self.0.arena().set_points(self.0.id, sys::XTK_PROP_SHAPE_POINTS, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Polyline<'ui, M>> for El<'ui, M> {
+    fn from(c: Polyline<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Polyline<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Polygon<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn polygon(&self) -> Polygon<'ui, M> {
+        let c = Polygon(self.el(sys::XTK_CTRL_POLYGON, &raw const sys::flux_ctrl_polygon));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Polygon<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn fillrule(self, v: FillRule) -> Self {
+        self.0.prop(sys::XTK_PROP_FILL_RULE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn points(self, v: &[(f32, f32)]) -> Self {
+        self.0.arena().set_points(self.0.id, sys::XTK_PROP_SHAPE_POINTS, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Polygon<'ui, M>> for El<'ui, M> {
+    fn from(c: Polygon<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Polygon<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Path<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn path(&self, text: impl AsRef<str>) -> Path<'ui, M> {
+        let c = Path(self.el(sys::XTK_CTRL_PATH, &raw const sys::flux_ctrl_path));
+        c.0.text(sys::XTK_PROP_PATH_DATA, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Path<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn fill(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_FILL, Val::Color(v));
+        self
+    }
+    pub fn stroke(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STROKE, Val::Color(v));
+        self
+    }
+    pub fn strokewidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn stretch(self, v: Stretch) -> Self {
+        self.0.prop(sys::XTK_PROP_SHAPE_STRETCH, Val::Enum(v as u32));
+        self
+    }
+    pub fn startcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_START_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn endcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_END_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn dashcap(self, v: LineCap) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_CAP, Val::Enum(v as u32));
+        self
+    }
+    pub fn linejoin(self, v: LineJoin) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_JOIN, Val::Enum(v as u32));
+        self
+    }
+    pub fn miterlimit(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_MITER_LIMIT, Val::F32(v.f32()));
+        self
+    }
+    pub fn dashoffset(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_STROKE_DASH_OFFSET, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn fillgrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_FILL_GRAD, v);
+        self
+    }
+    pub fn strokegrad(self, v: LinearGrad) -> Self {
+        self.0.arena().set_grad(self.0.id, sys::XTK_PROP_SHAPE_STROKE_GRAD, v);
+        self
+    }
+    pub fn dasharray(self, v: &[f32]) -> Self {
+        self.0.arena().set_f32s(self.0.id, sys::XTK_PROP_STROKE_DASH_ARRAY, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Path<'ui, M>> for El<'ui, M> {
+    fn from(c: Path<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Path<'ui, M> {
     fn attach(self, parent: &El<'ui, M>) {
         parent.kid(self.0.id);
     }

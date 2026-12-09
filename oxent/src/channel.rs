@@ -33,36 +33,36 @@ impl Channel {
     }
 
     pub fn set_bool(&mut self, target: sys::XtkCtrl, prop: u32, value: bool) -> bool {
-        unsafe { sys::xtk_channel_set_bool(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setbool(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_i32(&mut self, target: sys::XtkCtrl, prop: u32, value: i32) -> bool {
-        unsafe { sys::xtk_channel_set_i32(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_seti32(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_f32(&mut self, target: sys::XtkCtrl, prop: u32, value: f32) -> bool {
-        unsafe { sys::xtk_channel_set_f32(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setf32(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_f64(&mut self, target: sys::XtkCtrl, prop: u32, value: f64) -> bool {
-        unsafe { sys::xtk_channel_set_f64(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setf64(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_enum(&mut self, target: sys::XtkCtrl, prop: u32, value: u32) -> bool {
-        unsafe { sys::xtk_channel_set_enum(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setenum(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_color(&mut self, target: sys::XtkCtrl, prop: u32, rgba: u32) -> bool {
-        unsafe { sys::xtk_channel_set_color(self.raw, target, prop, sys::XtkColor { rgba }, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setcolor(self.raw, target, prop, sys::XtkColor { rgba }, ZERO_STAMP) }
     }
 
     pub fn set_resource(&mut self, target: sys::XtkCtrl, prop: u32, value: sys::XtkResource) -> bool {
-        unsafe { sys::xtk_channel_set_resource(self.raw, target, prop, value, ZERO_STAMP) }
+        unsafe { sys::xtk_channel_setresource(self.raw, target, prop, value, ZERO_STAMP) }
     }
 
     pub fn set_str(&mut self, target: sys::XtkCtrl, prop: u32, s: &str) -> bool {
         unsafe {
-            sys::xtk_channel_set_string(self.raw, target, prop, s.as_ptr() as *const _, s.len() as u32, ZERO_STAMP)
+            sys::xtk_channel_setstring(self.raw, target, prop, s.as_ptr() as *const _, s.len() as u32, ZERO_STAMP)
         }
     }
 

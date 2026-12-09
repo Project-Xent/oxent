@@ -1,5 +1,5 @@
 use crate::common;
-use oxent::{El, FlexAlign, FontWeight, ListSelMode, Ui};
+use oxent::{El, FlexAlign, FontWeight, ListSelMode, SelRange, Ui, selranges_count, selranges_has};
 use std::sync::LazyLock;
 
 const FIRST_NAMES: [&str; 12] =
@@ -40,11 +40,12 @@ static CONTACT_NAMES: LazyLock<Vec<String>> = LazyLock::new(|| {
 pub struct State {
     sel: i32,
     multi_lead: i32,
+    multi_ranges: Vec<SelRange>,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { sel: -1, multi_lead: -1 }
+        State { sel: -1, multi_lead: -1, multi_ranges: Vec::new() }
     }
 }
 
@@ -52,12 +53,27 @@ impl Default for State {
 pub enum Msg {
     Select(i32),
     Multi(i32),
+    MultiRanges(Vec<SelRange>, i32),
+    MultiPreset(bool),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Select(i) => s.sel = i,
         Msg::Multi(i) => s.multi_lead = i,
+        Msg::MultiRanges(ranges, lead) => {
+            s.multi_ranges = ranges;
+            s.multi_lead = lead;
+        }
+        Msg::MultiPreset(set) => {
+            if set {
+                s.multi_ranges = vec![SelRange::new(1, 3), SelRange::new(6, 7)];
+                s.multi_lead = 6;
+            } else {
+                s.multi_ranges.clear();
+                s.multi_lead = -1;
+            }
+        }
     }
 }
 
@@ -95,10 +111,23 @@ fn contact_row<'ui>(ui: &Ui<'ui, Msg>, i: usize) -> El<'ui, Msg> {
 
 pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
     let status = if s.sel >= 0 { format!("Selected row: {}", s.sel) } else { "Nothing selected yet.".to_owned() };
-    let multi_status = if s.multi_lead >= 0 {
-        format!("Lead selection: row {}", s.multi_lead)
+    let multi_status = if !s.multi_ranges.is_empty() {
+        let desc: Vec<String> = s
+            .multi_ranges
+            .iter()
+            .map(|r| if r.first == r.last { format!("{}", r.first) } else { format!("{}..{}", r.first, r.last) })
+            .collect();
+        format!(
+            "Lead: {} | Selected: {} | Ranges: [{}] | contains(2): {}",
+            s.multi_lead,
+            selranges_count(&s.multi_ranges),
+            desc.join(", "),
+            selranges_has(&s.multi_ranges, 2),
+        )
+    } else if s.multi_lead >= 0 {
+        format!("Lead: row {} | Selected: 0", s.multi_lead)
     } else {
-        "Selection is control-retained; the lead index posts here.".to_owned()
+        "Selection is control-retained; drag or click rows to read intervals.".to_owned()
     };
     ui.column()
         .gap(20)
@@ -126,8 +155,14 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         .itemh(40)
                         .mode(ListSelMode::Extended)
                         .rectsel(true)
+                        .selranges(&s.multi_ranges)
                         .on_select(Msg::Multi)
+                        .on_selectranges(Msg::MultiRanges)
                         .items(12, list_row),
+                    ui.row().gap(8).children((
+                        ui.button("Select [1..3, 6..7]").on_invoke(Msg::MultiPreset(true)),
+                        ui.button("Clear selection").on_invoke(Msg::MultiPreset(false)),
+                    )),
                     ui.text(multi_status).fontsize(13),
                 )),
             ),

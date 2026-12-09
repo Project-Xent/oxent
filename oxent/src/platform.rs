@@ -6,11 +6,11 @@ use std::ffi::CString;
 unsafe extern "C" {
     fn flux_image_respath(path: *const c_char) -> u64;
     fn flux_animations_enabled() -> bool;
-    fn flux_set_animations_override(mode: c_int);
+    fn flux_anim_override(mode: c_int);
     fn flux_theme_systemdark() -> bool;
     fn flux_app_window(app: *mut sys::FluxApp) -> *mut c_void;
     fn flux_window_setbackdrop(win: *mut c_void, backdrop: c_int);
-    fn xtk_nav_recommended_transition(prev: c_int, next: c_int, mode: c_int) -> c_int;
+    fn xtk_nav_transition(prev: c_int, next: c_int, mode: c_int) -> c_int;
 }
 
 pub fn image_source(path: &str) -> u64 {
@@ -25,7 +25,7 @@ pub fn animations_enabled() -> bool {
 }
 
 pub fn set_animations(mode: i32) {
-    unsafe { flux_set_animations_override(mode) }
+    unsafe { flux_anim_override(mode) }
 }
 
 pub fn system_dark() -> bool {
@@ -43,7 +43,7 @@ pub fn set_backdrop(backdrop: Backdrop) -> bool {
 
 pub fn nav_transition(prev: i32, next: i32, mode: crate::NavPaneMode) -> crate::NavTransitionKind {
     use crate::NavTransitionKind as K;
-    match unsafe { xtk_nav_recommended_transition(prev, next, mode as c_int) } as u32 {
+    match unsafe { xtk_nav_transition(prev, next, mode as c_int) } as u32 {
         x if x == K::SlideRight as u32 => K::SlideRight,
         x if x == K::SlideLeft as u32 => K::SlideLeft,
         x if x == K::SlideBottom as u32 => K::SlideBottom,
