@@ -11,7 +11,10 @@ pub use channel::Channel;
 pub use controls::*;
 pub use oxent_macros::Model;
 pub use oxent_sys as sys;
-pub use platform::{animations_enabled, image_source, nav_transition, set_animations, set_backdrop, system_dark};
+pub use platform::{
+    PixelFormat, animations_enabled, image_pixels, image_pixels_free, image_pixels_update, image_source,
+    nav_transition, set_animations, set_backdrop, system_dark,
+};
 pub use reconcile::invalidate;
 pub use ui::{A11y, Dl, El, Kids, MotionOpts, Num, StrokeStyle, Style, Ui, connected, connected_coord, motion, styled};
 

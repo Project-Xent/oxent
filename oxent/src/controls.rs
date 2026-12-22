@@ -10818,6 +10818,22 @@ impl<'ui, M: 'static> Tree<'ui, M> {
         self.0.prop(sys::XTK_PROP_ITEM_HEIGHT, Val::F32(v.f32()));
         self
     }
+    pub fn first(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
+        self
+    }
+    pub fn contentw(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn x(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn y(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -10832,6 +10848,10 @@ impl<'ui, M: 'static> Tree<'ui, M> {
     }
     pub fn mode(self, v: TreeSelMode) -> Self {
         self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn cells(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_COLUMN_COUNT, Val::I32(v));
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -10880,12 +10900,20 @@ impl<'ui, M: 'static> Tree<'ui, M> {
         });
         self
     }
+    pub fn on_scroll(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
     }
     pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+    pub fn item<E: Into<El<'ui, M>>>(self, item: impl Fn(&Ui<'ui, M>, usize) -> E + 'ui) -> Self {
+        self.0.items(0, move |ui, i| item(ui, i).into());
         self
     }
     pub fn items(self, items: &[TreeNode]) -> Self {
@@ -12400,6 +12428,10 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
+    pub fn iconimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_IMAGE_SOURCE, Val::Resource(v));
+        self
+    }
     pub fn showback(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_SHOW_BACK, Val::Bool(v));
         self
@@ -13714,6 +13746,22 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
         self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
         self
     }
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
@@ -13736,6 +13784,30 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
         self
     }
     pub fn a11y(self, a11y: A11y) -> Self {
@@ -13888,6 +13960,10 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
     }
     pub fn dynamic(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW, Val::Bool(v));
+        self
+    }
+    pub fn flat(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_FLAT, Val::Bool(v));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {

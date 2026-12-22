@@ -286,6 +286,17 @@ unsafe fn apply_nav(
     })
 }
 
+fn tree_flat_count(nodes: &[crate::TreeNode]) -> i32 {
+    let mut n: i32 = 0;
+    for node in nodes {
+        n = n.saturating_add(1);
+        if node.expanded && !node.children.is_empty() {
+            n = n.saturating_add(tree_flat_count(&node.children));
+        }
+    }
+    n
+}
+
 impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
     fn ty(&self, id: u32) -> u32 {
         self.arena.with(id, |d| d.ty)
@@ -298,8 +309,8 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
         ids
     }
 
-    fn realize_item(&mut self, id: u32, item: &ItemFn<'ui>, row_index: i32, item_index: i32, span: usize) {
-        let row = self.arena.push(sys::XTK_CTRL_LISTITEM);
+    fn realize_item(&mut self, id: u32, row_ty: u32, item: &ItemFn<'ui>, row_index: i32, item_index: i32, span: usize) {
+        let row = self.arena.push(row_ty);
         self.arena.with(row, |d| d.key = Some((row_index as usize % span) as u64));
         let kid = item(item_index as usize);
         self.arena.kid(row, kid);
@@ -317,12 +328,21 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
 
     fn realize(&mut self, id: u32, window: Option<(i32, i32, i32)>) {
         let Some((count, idx)) = self.arena.with(id, |d| d.items) else { return };
-        let groups = self.arena.with(id, |d| d.groups.clone());
-        let items = count.min(i32::MAX as usize) as i32;
-        let total = groups.as_ref().map_or(items, |(counts, _)| counts.iter().sum());
-        let count = groups.as_ref().map_or(items, |(counts, _)| total + counts.len() as i32);
-        if groups.is_some() {
-            self.arena.set(id, sys::XTK_PROP_ITEM_COUNT, Val::I32(total));
+        let is_tree = self.ty(id) == sys::XTK_CTRL_TREE;
+        let groups = if is_tree { None } else { self.arena.with(id, |d| d.groups.clone()) };
+        let total = if is_tree {
+            self.arena.with(id, |d| match d.model.as_deref() {
+                Some(Model::Tree(nodes)) => tree_flat_count(nodes),
+                _ => 0,
+            })
+        } else {
+            let items = count.min(i32::MAX as usize) as i32;
+            groups.as_ref().map_or(items, |(counts, _)| counts.iter().sum())
+        };
+        let count = groups.as_ref().map_or(total, |(counts, _)| total + counts.len() as i32);
+        if count <= 0 {
+            self.arena.set(id, sys::XTK_PROP_REALIZED_FIRST, Val::I32(0));
+            return;
         }
         let (first, last, lanes) = window.unwrap_or_else(|| {
             let buf = self.arena.buf.borrow();
@@ -335,10 +355,16 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
         self.arena.set(id, sys::XTK_PROP_REALIZED_FIRST, Val::I32(first.max(0)));
         let item = self.arena.item_fn(idx);
         let span = (last - first + 1).max(1) as usize;
-        unsafe { sys::flux_controls_use(&raw const sys::flux_ctrl_listitem) };
+        let row_ty = if is_tree {
+            unsafe { sys::flux_controls_use(&raw const sys::flux_ctrl_treeitem) };
+            sys::XTK_CTRL_TREEITEM
+        } else {
+            unsafe { sys::flux_controls_use(&raw const sys::flux_ctrl_listitem) };
+            sys::XTK_CTRL_LISTITEM
+        };
         let Some((counts, header_idx)) = groups else {
             for i in first.max(0)..=last {
-                self.realize_item(id, &item, i, i, span);
+                self.realize_item(id, row_ty, &item, i, i, span);
             }
             return;
         };
@@ -352,7 +378,7 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
             if at < 0 {
                 self.realize_header(id, &header, group as usize);
             } else {
-                self.realize_item(id, &item, i, at, span);
+                self.realize_item(id, row_ty, &item, i, at, span);
             }
         }
     }

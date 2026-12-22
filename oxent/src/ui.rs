@@ -440,7 +440,10 @@ impl<'ui, M: 'static> El<'ui, M> {
     }
 
     pub(crate) fn items(&self, count: usize, item: impl Fn(&Ui<'ui, M>, usize) -> El<'ui, M> + 'ui) {
-        self.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(count.min(i32::MAX as usize) as i32));
+        let ty = self.arena().with(self.id, |d| d.ty);
+        if ty != sys::XTK_CTRL_TREE {
+            self.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(count.min(i32::MAX as usize) as i32));
+        }
         let ui = Ui::new(self.arena, self.lift.clone());
         let idx = {
             let mut items = self.arena().items.borrow_mut();

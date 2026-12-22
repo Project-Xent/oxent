@@ -854,106 +854,107 @@ pub const XTK_PROP_CLOSED_DISPLAY_MODE: XtkStandardPropertyId = 148;
 pub const XTK_PROP_DEFAULT_LABEL_POSITION: XtkStandardPropertyId = 149;
 pub const XTK_PROP_OVERFLOW_BUTTON_VISIBILITY: XtkStandardPropertyId = 150;
 pub const XTK_PROP_DYNAMIC_OVERFLOW: XtkStandardPropertyId = 151;
-pub const XTK_PROP_SECONDARY: XtkStandardPropertyId = 152;
-pub const XTK_PROP_DYNAMIC_OVERFLOW_ORDER: XtkStandardPropertyId = 153;
-pub const XTK_PROP_LABEL_POSITION: XtkStandardPropertyId = 154;
-pub const XTK_PROP_ACCELERATOR_TEXT: XtkStandardPropertyId = 155;
-pub const XTK_PROP_DROP_OPERATION: XtkStandardPropertyId = 156;
-pub const XTK_PROP_DRAG_TEXT: XtkStandardPropertyId = 157;
-pub const XTK_PROP_DRAG_FILES: XtkStandardPropertyId = 158;
-pub const XTK_PROP_GROUPS: XtkStandardPropertyId = 159;
-pub const XTK_PROP_RECTANGLE_SELECTION: XtkStandardPropertyId = 160;
-pub const XTK_PROP_NINE_GRID_LEFT: XtkStandardPropertyId = 161;
-pub const XTK_PROP_NINE_GRID_TOP: XtkStandardPropertyId = 162;
-pub const XTK_PROP_NINE_GRID_RIGHT: XtkStandardPropertyId = 163;
-pub const XTK_PROP_NINE_GRID_BOTTOM: XtkStandardPropertyId = 164;
-pub const XTK_PROP_FLOW_DIRECTION: XtkStandardPropertyId = 165;
-pub const XTK_PROP_A11Y_NAME: XtkStandardPropertyId = 166;
-pub const XTK_PROP_A11Y_ID: XtkStandardPropertyId = 167;
-pub const XTK_PROP_A11Y_HELP: XtkStandardPropertyId = 168;
-pub const XTK_PROP_A11Y_DESCRIPTION: XtkStandardPropertyId = 169;
-pub const XTK_PROP_A11Y_ITEM_STATUS: XtkStandardPropertyId = 170;
-pub const XTK_PROP_A11Y_ITEM_TYPE: XtkStandardPropertyId = 171;
-pub const XTK_PROP_A11Y_CONTROL_TYPE: XtkStandardPropertyId = 172;
-pub const XTK_PROP_A11Y_ACCELERATOR: XtkStandardPropertyId = 173;
-pub const XTK_PROP_A11Y_ACCESS_KEY: XtkStandardPropertyId = 174;
-pub const XTK_PROP_A11Y_LANDMARK: XtkStandardPropertyId = 175;
-pub const XTK_PROP_A11Y_LANDMARK_NAME: XtkStandardPropertyId = 176;
-pub const XTK_PROP_A11Y_LIVE: XtkStandardPropertyId = 177;
-pub const XTK_PROP_A11Y_HEADING: XtkStandardPropertyId = 178;
-pub const XTK_PROP_A11Y_VIEW: XtkStandardPropertyId = 179;
-pub const XTK_PROP_A11Y_REQUIRED: XtkStandardPropertyId = 180;
-pub const XTK_PROP_A11Y_DATA_VALID: XtkStandardPropertyId = 181;
-pub const XTK_PROP_A11Y_PERIPHERAL: XtkStandardPropertyId = 182;
-pub const XTK_PROP_A11Y_DIALOG: XtkStandardPropertyId = 183;
-pub const XTK_PROP_A11Y_POSITION: XtkStandardPropertyId = 184;
-pub const XTK_PROP_A11Y_SIZE: XtkStandardPropertyId = 185;
-pub const XTK_PROP_A11Y_LEVEL: XtkStandardPropertyId = 186;
-pub const XTK_PROP_A11Y_CULTURE: XtkStandardPropertyId = 187;
-pub const XTK_PROP_A11Y_LABELED_BY: XtkStandardPropertyId = 188;
-pub const XTK_PROP_A11Y_DESCRIBED_BY: XtkStandardPropertyId = 189;
-pub const XTK_PROP_A11Y_FLOWS_TO: XtkStandardPropertyId = 190;
-pub const XTK_PROP_A11Y_FLOWS_FROM: XtkStandardPropertyId = 191;
-pub const XTK_PROP_A11Y_CONTROLLED: XtkStandardPropertyId = 192;
-pub const XTK_PROP_HIDE_ENDS: XtkStandardPropertyId = 193;
-pub const XTK_PROP_DIALOG_DEFAULT_BUTTON: XtkStandardPropertyId = 194;
-pub const XTK_PROP_BADGE_IMAGE_SOURCE: XtkStandardPropertyId = 195;
-pub const XTK_PROP_BADGE_TEXT: XtkStandardPropertyId = 196;
-pub const XTK_PROP_SETTINGS_VISIBLE: XtkStandardPropertyId = 197;
-pub const XTK_PROP_PANE_TITLE: XtkStandardPropertyId = 198;
-pub const XTK_PROP_NAV_SLOT: XtkStandardPropertyId = 199;
-pub const XTK_PROP_ALWAYS_SHOW_HEADER: XtkStandardPropertyId = 200;
-pub const XTK_PROP_NAV_BACK_BUTTON: XtkStandardPropertyId = 201;
-pub const XTK_PROP_NAV_BACK_ENABLED: XtkStandardPropertyId = 202;
-pub const XTK_PROP_STYLE_BG: XtkStandardPropertyId = 203;
-pub const XTK_PROP_STYLE_BORDER: XtkStandardPropertyId = 204;
-pub const XTK_PROP_STYLE_RADIUS: XtkStandardPropertyId = 205;
-pub const XTK_PROP_STYLE_BORDER_W: XtkStandardPropertyId = 206;
-pub const XTK_PROP_STYLE_OPACITY: XtkStandardPropertyId = 207;
-pub const XTK_PROP_STYLE_TX: XtkStandardPropertyId = 208;
-pub const XTK_PROP_STYLE_TY: XtkStandardPropertyId = 209;
-pub const XTK_PROP_STYLE_SX: XtkStandardPropertyId = 210;
-pub const XTK_PROP_STYLE_SY: XtkStandardPropertyId = 211;
-pub const XTK_PROP_STYLE_ROTATION: XtkStandardPropertyId = 212;
-pub const XTK_PROP_MOTION_IMPLICIT: XtkStandardPropertyId = 213;
-pub const XTK_PROP_MOTION_ENTER_EXIT: XtkStandardPropertyId = 214;
-pub const XTK_PROP_CONNECTED_KEY: XtkStandardPropertyId = 215;
-pub const XTK_PROP_CONNECTED_CONFIG: XtkStandardPropertyId = 216;
-pub const XTK_PROP_CONNECTED_COORD: XtkStandardPropertyId = 217;
-pub const XTK_PROP_FRAME_TRANSITION: XtkStandardPropertyId = 218;
-pub const XTK_PROP_FRAME_BACK: XtkStandardPropertyId = 219;
-pub const XTK_PROP_FRAME_PAGE_KEY: XtkStandardPropertyId = 220;
-pub const XTK_PROP_FONT_FAMILY: XtkStandardPropertyId = 221;
-pub const XTK_PROP_MIRROR_RTL: XtkStandardPropertyId = 222;
-pub const XTK_PROP_LANG: XtkStandardPropertyId = 223;
-pub const XTK_PROP_TAB_STOP: XtkStandardPropertyId = 224;
-pub const XTK_PROP_TAB_INDEX: XtkStandardPropertyId = 225;
-pub const XTK_PROP_TAB_NAV: XtkStandardPropertyId = 226;
-pub const XTK_PROP_SELECTED_RANGES: XtkStandardPropertyId = 227;
-pub const XTK_PROP_CANVAS_DL: XtkStandardPropertyId = 228;
-pub const XTK_PROP_SHAPE_FILL: XtkStandardPropertyId = 229;
-pub const XTK_PROP_SHAPE_FILL_GRAD: XtkStandardPropertyId = 230;
-pub const XTK_PROP_SHAPE_STROKE: XtkStandardPropertyId = 231;
-pub const XTK_PROP_SHAPE_STROKE_GRAD: XtkStandardPropertyId = 232;
-pub const XTK_PROP_STROKE_WIDTH: XtkStandardPropertyId = 233;
-pub const XTK_PROP_STROKE_MITER_LIMIT: XtkStandardPropertyId = 234;
-pub const XTK_PROP_STROKE_START_CAP: XtkStandardPropertyId = 235;
-pub const XTK_PROP_STROKE_END_CAP: XtkStandardPropertyId = 236;
-pub const XTK_PROP_STROKE_DASH_CAP: XtkStandardPropertyId = 237;
-pub const XTK_PROP_STROKE_JOIN: XtkStandardPropertyId = 238;
-pub const XTK_PROP_STROKE_DASH_OFFSET: XtkStandardPropertyId = 239;
-pub const XTK_PROP_STROKE_DASH_ARRAY: XtkStandardPropertyId = 240;
-pub const XTK_PROP_SHAPE_STRETCH: XtkStandardPropertyId = 241;
-pub const XTK_PROP_RADIUS_X: XtkStandardPropertyId = 242;
-pub const XTK_PROP_RADIUS_Y: XtkStandardPropertyId = 243;
-pub const XTK_PROP_LINE_X1: XtkStandardPropertyId = 244;
-pub const XTK_PROP_LINE_Y1: XtkStandardPropertyId = 245;
-pub const XTK_PROP_LINE_X2: XtkStandardPropertyId = 246;
-pub const XTK_PROP_LINE_Y2: XtkStandardPropertyId = 247;
-pub const XTK_PROP_SHAPE_POINTS: XtkStandardPropertyId = 248;
-pub const XTK_PROP_FILL_RULE: XtkStandardPropertyId = 249;
-pub const XTK_PROP_PATH_DATA: XtkStandardPropertyId = 250;
-pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 251;
+pub const XTK_PROP_FLAT: XtkStandardPropertyId = 152;
+pub const XTK_PROP_SECONDARY: XtkStandardPropertyId = 153;
+pub const XTK_PROP_DYNAMIC_OVERFLOW_ORDER: XtkStandardPropertyId = 154;
+pub const XTK_PROP_LABEL_POSITION: XtkStandardPropertyId = 155;
+pub const XTK_PROP_ACCELERATOR_TEXT: XtkStandardPropertyId = 156;
+pub const XTK_PROP_DROP_OPERATION: XtkStandardPropertyId = 157;
+pub const XTK_PROP_DRAG_TEXT: XtkStandardPropertyId = 158;
+pub const XTK_PROP_DRAG_FILES: XtkStandardPropertyId = 159;
+pub const XTK_PROP_GROUPS: XtkStandardPropertyId = 160;
+pub const XTK_PROP_RECTANGLE_SELECTION: XtkStandardPropertyId = 161;
+pub const XTK_PROP_NINE_GRID_LEFT: XtkStandardPropertyId = 162;
+pub const XTK_PROP_NINE_GRID_TOP: XtkStandardPropertyId = 163;
+pub const XTK_PROP_NINE_GRID_RIGHT: XtkStandardPropertyId = 164;
+pub const XTK_PROP_NINE_GRID_BOTTOM: XtkStandardPropertyId = 165;
+pub const XTK_PROP_FLOW_DIRECTION: XtkStandardPropertyId = 166;
+pub const XTK_PROP_A11Y_NAME: XtkStandardPropertyId = 167;
+pub const XTK_PROP_A11Y_ID: XtkStandardPropertyId = 168;
+pub const XTK_PROP_A11Y_HELP: XtkStandardPropertyId = 169;
+pub const XTK_PROP_A11Y_DESCRIPTION: XtkStandardPropertyId = 170;
+pub const XTK_PROP_A11Y_ITEM_STATUS: XtkStandardPropertyId = 171;
+pub const XTK_PROP_A11Y_ITEM_TYPE: XtkStandardPropertyId = 172;
+pub const XTK_PROP_A11Y_CONTROL_TYPE: XtkStandardPropertyId = 173;
+pub const XTK_PROP_A11Y_ACCELERATOR: XtkStandardPropertyId = 174;
+pub const XTK_PROP_A11Y_ACCESS_KEY: XtkStandardPropertyId = 175;
+pub const XTK_PROP_A11Y_LANDMARK: XtkStandardPropertyId = 176;
+pub const XTK_PROP_A11Y_LANDMARK_NAME: XtkStandardPropertyId = 177;
+pub const XTK_PROP_A11Y_LIVE: XtkStandardPropertyId = 178;
+pub const XTK_PROP_A11Y_HEADING: XtkStandardPropertyId = 179;
+pub const XTK_PROP_A11Y_VIEW: XtkStandardPropertyId = 180;
+pub const XTK_PROP_A11Y_REQUIRED: XtkStandardPropertyId = 181;
+pub const XTK_PROP_A11Y_DATA_VALID: XtkStandardPropertyId = 182;
+pub const XTK_PROP_A11Y_PERIPHERAL: XtkStandardPropertyId = 183;
+pub const XTK_PROP_A11Y_DIALOG: XtkStandardPropertyId = 184;
+pub const XTK_PROP_A11Y_POSITION: XtkStandardPropertyId = 185;
+pub const XTK_PROP_A11Y_SIZE: XtkStandardPropertyId = 186;
+pub const XTK_PROP_A11Y_LEVEL: XtkStandardPropertyId = 187;
+pub const XTK_PROP_A11Y_CULTURE: XtkStandardPropertyId = 188;
+pub const XTK_PROP_A11Y_LABELED_BY: XtkStandardPropertyId = 189;
+pub const XTK_PROP_A11Y_DESCRIBED_BY: XtkStandardPropertyId = 190;
+pub const XTK_PROP_A11Y_FLOWS_TO: XtkStandardPropertyId = 191;
+pub const XTK_PROP_A11Y_FLOWS_FROM: XtkStandardPropertyId = 192;
+pub const XTK_PROP_A11Y_CONTROLLED: XtkStandardPropertyId = 193;
+pub const XTK_PROP_HIDE_ENDS: XtkStandardPropertyId = 194;
+pub const XTK_PROP_DIALOG_DEFAULT_BUTTON: XtkStandardPropertyId = 195;
+pub const XTK_PROP_BADGE_IMAGE_SOURCE: XtkStandardPropertyId = 196;
+pub const XTK_PROP_BADGE_TEXT: XtkStandardPropertyId = 197;
+pub const XTK_PROP_SETTINGS_VISIBLE: XtkStandardPropertyId = 198;
+pub const XTK_PROP_PANE_TITLE: XtkStandardPropertyId = 199;
+pub const XTK_PROP_NAV_SLOT: XtkStandardPropertyId = 200;
+pub const XTK_PROP_ALWAYS_SHOW_HEADER: XtkStandardPropertyId = 201;
+pub const XTK_PROP_NAV_BACK_BUTTON: XtkStandardPropertyId = 202;
+pub const XTK_PROP_NAV_BACK_ENABLED: XtkStandardPropertyId = 203;
+pub const XTK_PROP_STYLE_BG: XtkStandardPropertyId = 204;
+pub const XTK_PROP_STYLE_BORDER: XtkStandardPropertyId = 205;
+pub const XTK_PROP_STYLE_RADIUS: XtkStandardPropertyId = 206;
+pub const XTK_PROP_STYLE_BORDER_W: XtkStandardPropertyId = 207;
+pub const XTK_PROP_STYLE_OPACITY: XtkStandardPropertyId = 208;
+pub const XTK_PROP_STYLE_TX: XtkStandardPropertyId = 209;
+pub const XTK_PROP_STYLE_TY: XtkStandardPropertyId = 210;
+pub const XTK_PROP_STYLE_SX: XtkStandardPropertyId = 211;
+pub const XTK_PROP_STYLE_SY: XtkStandardPropertyId = 212;
+pub const XTK_PROP_STYLE_ROTATION: XtkStandardPropertyId = 213;
+pub const XTK_PROP_MOTION_IMPLICIT: XtkStandardPropertyId = 214;
+pub const XTK_PROP_MOTION_ENTER_EXIT: XtkStandardPropertyId = 215;
+pub const XTK_PROP_CONNECTED_KEY: XtkStandardPropertyId = 216;
+pub const XTK_PROP_CONNECTED_CONFIG: XtkStandardPropertyId = 217;
+pub const XTK_PROP_CONNECTED_COORD: XtkStandardPropertyId = 218;
+pub const XTK_PROP_FRAME_TRANSITION: XtkStandardPropertyId = 219;
+pub const XTK_PROP_FRAME_BACK: XtkStandardPropertyId = 220;
+pub const XTK_PROP_FRAME_PAGE_KEY: XtkStandardPropertyId = 221;
+pub const XTK_PROP_FONT_FAMILY: XtkStandardPropertyId = 222;
+pub const XTK_PROP_MIRROR_RTL: XtkStandardPropertyId = 223;
+pub const XTK_PROP_LANG: XtkStandardPropertyId = 224;
+pub const XTK_PROP_TAB_STOP: XtkStandardPropertyId = 225;
+pub const XTK_PROP_TAB_INDEX: XtkStandardPropertyId = 226;
+pub const XTK_PROP_TAB_NAV: XtkStandardPropertyId = 227;
+pub const XTK_PROP_SELECTED_RANGES: XtkStandardPropertyId = 228;
+pub const XTK_PROP_CANVAS_DL: XtkStandardPropertyId = 229;
+pub const XTK_PROP_SHAPE_FILL: XtkStandardPropertyId = 230;
+pub const XTK_PROP_SHAPE_FILL_GRAD: XtkStandardPropertyId = 231;
+pub const XTK_PROP_SHAPE_STROKE: XtkStandardPropertyId = 232;
+pub const XTK_PROP_SHAPE_STROKE_GRAD: XtkStandardPropertyId = 233;
+pub const XTK_PROP_STROKE_WIDTH: XtkStandardPropertyId = 234;
+pub const XTK_PROP_STROKE_MITER_LIMIT: XtkStandardPropertyId = 235;
+pub const XTK_PROP_STROKE_START_CAP: XtkStandardPropertyId = 236;
+pub const XTK_PROP_STROKE_END_CAP: XtkStandardPropertyId = 237;
+pub const XTK_PROP_STROKE_DASH_CAP: XtkStandardPropertyId = 238;
+pub const XTK_PROP_STROKE_JOIN: XtkStandardPropertyId = 239;
+pub const XTK_PROP_STROKE_DASH_OFFSET: XtkStandardPropertyId = 240;
+pub const XTK_PROP_STROKE_DASH_ARRAY: XtkStandardPropertyId = 241;
+pub const XTK_PROP_SHAPE_STRETCH: XtkStandardPropertyId = 242;
+pub const XTK_PROP_RADIUS_X: XtkStandardPropertyId = 243;
+pub const XTK_PROP_RADIUS_Y: XtkStandardPropertyId = 244;
+pub const XTK_PROP_LINE_X1: XtkStandardPropertyId = 245;
+pub const XTK_PROP_LINE_Y1: XtkStandardPropertyId = 246;
+pub const XTK_PROP_LINE_X2: XtkStandardPropertyId = 247;
+pub const XTK_PROP_LINE_Y2: XtkStandardPropertyId = 248;
+pub const XTK_PROP_SHAPE_POINTS: XtkStandardPropertyId = 249;
+pub const XTK_PROP_FILL_RULE: XtkStandardPropertyId = 250;
+pub const XTK_PROP_PATH_DATA: XtkStandardPropertyId = 251;
+pub const XTK_PROP_STANDARD_COUNT: XtkStandardPropertyId = 252;
 pub type XtkStandardPropertyId = ::core::ffi::c_uint;
 pub const XTK_EVENT_INVALID: XtkStandardEventId = 0;
 pub const XTK_EVENT_INVOKE: XtkStandardEventId = 1;
@@ -1353,6 +1354,16 @@ pub struct XtkCtrlDesc {
     pub destroy_invalidates: u32,
 }
 #[repr(C)]
+#[derive(Debug)]
+pub struct XtkUi {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct XtkEl {
+    _unused: [u8; 0],
+}
+#[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XtkMsg {
     pub tag: i32,
@@ -1444,19 +1455,33 @@ pub struct XtkTreeNodeDesc {
     pub checked: bool,
     pub children: *const XtkTreeNodeDesc,
     pub child_count: i32,
+    pub header: bool,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XtkTreeDesc {
     pub roots: *const XtkTreeNodeDesc,
     pub nroot: i32,
+    pub item: ::core::option::Option<
+        unsafe extern "C" fn(
+            ui: *mut XtkUi,
+            env: *mut ::core::ffi::c_void,
+            index: ::core::ffi::c_int,
+        ) -> *mut XtkEl,
+    >,
+    pub env: *mut ::core::ffi::c_void,
     pub sel_mode: XtkTreeSelMode,
     pub sel: i32,
     pub rowh: f32,
+    pub contentw: f32,
+    pub scroll_x: f32,
+    pub scroll_y: f32,
+    pub scroll: XtkMsg,
     pub invoke: XtkMsg,
     pub expand: XtkMsg,
     pub select: XtkMsg,
     pub version: XtkModelVer,
+    pub cells: i32,
 }
 pub const XTK_NAV_PANE_AUTO: XtkNavPaneMode = 0;
 pub const XTK_NAV_PANE_LEFT: XtkNavPaneMode = 1;
