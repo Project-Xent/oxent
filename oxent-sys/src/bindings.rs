@@ -1551,8 +1551,7 @@ pub struct XtkAccessDesc {
 pub struct XtkCtrlDesc {
     pub id: XtkCtrlId,
     pub name: *const ::core::ffi::c_char,
-    pub properties: *const XtkPropertyId,
-    pub property_count: u32,
+    pub properties: *const u32,
     pub events: *const XtkEventId,
     pub event_count: u32,
     pub access: XtkAccessDesc,
