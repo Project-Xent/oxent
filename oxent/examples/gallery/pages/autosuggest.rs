@@ -13,12 +13,14 @@ pub struct State {
     text: String,
     query: String,
     submitted: bool,
+    open: bool,
 }
 
 #[derive(Clone)]
 pub enum Msg {
     Text(String),
     Query(String, i32),
+    Open(bool),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
@@ -28,6 +30,7 @@ pub fn update(s: &mut State, msg: Msg) {
             s.query = t;
             s.submitted = true;
         }
+        Msg::Open(v) => s.open = v,
     }
 }
 
@@ -59,9 +62,13 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         .text(&s.text)
                         .items(suggestions(&s.text))
                         .icon("Search")
+                        .maxlist(200)
+                        .open(s.open)
+                        .on_open(Msg::Open)
                         .on_change(Msg::Text)
                         .on_query(Msg::Query),
                     ui.text(status).fontsize(13),
+                    ui.text(format!("List open: {}", s.open)).fontsize(13),
                 )),
             ),
         ))

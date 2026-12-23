@@ -4,16 +4,22 @@ use oxent::{El, FlexAlign, PagerButtonVis, PagerDisplayMode, Ui};
 #[derive(Default)]
 pub struct State {
     page: i32,
+    number: i32,
+    combo: i32,
 }
 
 #[derive(Clone)]
 pub enum Msg {
     Select(i32),
+    Number(i32),
+    Combo(i32),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Select(i) => s.page = i,
+        Msg::Number(i) => s.number = i,
+        Msg::Combo(i) => s.combo = i,
     }
 }
 
@@ -44,12 +50,12 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
             common::example(
                 ui,
                 "NumberBox display.",
-                ui.pager().nitem(32).sel(s.page).display(PagerDisplayMode::NumberBox).on_select(Msg::Select),
+                ui.pager().nitem(32).sel(s.number).display(PagerDisplayMode::NumberBox).on_select(Msg::Number),
             ),
             common::example(
                 ui,
                 "ComboBox display.",
-                ui.pager().nitem(32).sel(s.page).display(PagerDisplayMode::ComboBox).on_select(Msg::Select),
+                ui.pager().nitem(32).sel(s.combo).display(PagerDisplayMode::ComboBox).on_select(Msg::Combo),
             ),
         ))
         .into()

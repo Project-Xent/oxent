@@ -4,16 +4,19 @@ use oxent::{El, FlexAlign, Ui};
 #[derive(Default)]
 pub struct State {
     on: bool,
+    working: bool,
 }
 
 #[derive(Clone)]
 pub enum Msg {
     Light(bool),
+    Work(bool),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Light(v) => s.on = v,
+        Msg::Work(v) => s.working = v,
     }
 }
 
@@ -32,11 +35,22 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                 "A simple ToggleSwitch.",
                 common::demo(
                     ui,
-                    ui.row().gap(12).items(FlexAlign::Center).children((
-                        ui.toggleswitch().checked(s.on).on_change(Msg::Light),
-                        ui.text(if s.on { "On" } else { "Off" }),
-                    )),
+                    ui.toggleswitch().checked(s.on).on_change(Msg::Light),
                     if s.on { "The lights are on." } else { "The lights are off." },
+                ),
+            ),
+            common::example(
+                ui,
+                "A ToggleSwitch with custom Header, OnContent, and OffContent.",
+                common::demo(
+                    ui,
+                    ui.toggleswitch()
+                        .checked(s.working)
+                        .header("Toggle work")
+                        .oncontent("Working")
+                        .offcontent("Do work")
+                        .on_change(Msg::Work),
+                    if s.working { "Working" } else { "Do work" },
                 ),
             ),
         ))

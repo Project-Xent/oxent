@@ -55,6 +55,7 @@ impl<A: App> Shared<A> {
 }
 
 struct NodeState<A: App> {
+    ty: u32,
     shared: Cell<*const Shared<A>>,
     handlers: RefCell<Vec<(u32, Erased)>>,
     window: Cell<Option<(i32, i32, i32)>>,
@@ -105,7 +106,7 @@ unsafe extern "C" fn trampoline<A: App>(arg: *mut c_void, event: *const sys::Xtk
     let state = unsafe { &*(arg as *const NodeState<A>) };
     let event = unsafe { &*event };
     let shared = unsafe { &*state.shared.get() };
-    if event.id == sys::XTK_EVENT_REALIZE {
+    if event.id == sys::XTK_EVENT_REALIZE && state.ty != sys::XTK_CTRL_CALENDAR {
         let w = unsafe { event.payload.u.window };
         state.window.set(Some((w.first, w.last, w.lanes)));
         mark_stale(state);
@@ -189,15 +190,29 @@ unsafe fn apply_model(txn: &mut sys::XtkTxn, target: sys::XtkNodeRef, model: &Mo
             with_cstrs(&items, |p| unsafe { sys::xtk_txn_setitems(txn, target, p.as_ptr(), p.len() as i32) })
         }
         Model::Tabs(xs) => {
-            let icons: Vec<Option<&str>> = xs.iter().map(|(i, _)| i.as_deref()).collect();
-            let labels: Vec<Option<&str>> = xs.iter().map(|(_, l)| Some(l.as_str())).collect();
-            with_cstrs(&icons, |i| {
-                with_cstrs(&labels, |l| {
-                    let tabs: Vec<sys::XtkTabDesc> =
-                        i.iter().zip(l).map(|(&icon, &label)| sys::XtkTabDesc { icon, label }).collect();
-                    unsafe { sys::xtk_txn_settabs(txn, target, tabs.as_ptr(), tabs.len() as i32) }
+            let mut keep = Keep::default();
+            let tabs: Vec<sys::XtkTabDesc> = xs
+                .iter()
+                .map(|t| sys::XtkTabDesc {
+                    icon: keep_opt(&mut keep, t.icon.as_deref()),
+                    label: keep_text(&mut keep, &t.label),
+                    not_closable: !t.closable,
                 })
-            })
+                .collect();
+            unsafe { sys::xtk_txn_settabs(txn, target, tabs.as_ptr(), tabs.len() as i32) }
+        }
+        Model::Segments(xs) => {
+            let mut keep = Keep::default();
+            let items: Vec<sys::XtkSegmentedItem> = xs
+                .iter()
+                .map(|s| sys::XtkSegmentedItem {
+                    text: keep_opt(&mut keep, s.text.as_deref()),
+                    icon: keep_opt(&mut keep, s.icon.as_deref()),
+                    tip: keep_opt(&mut keep, s.tip.as_deref()),
+                    disabled: s.disabled,
+                })
+                .collect();
+            unsafe { sys::xtk_txn_setsegitems(txn, target, items.as_ptr(), items.len() as i32) }
         }
         Model::Selector(xs) => {
             let icons: Vec<Option<&str>> = xs.iter().map(|(i, _, _)| i.as_deref()).collect();
@@ -238,6 +253,10 @@ fn keep_text(keep: &mut Keep, s: &str) -> *const c_char {
     ptr
 }
 
+fn keep_opt(keep: &mut Keep, s: Option<&str>) -> *const c_char {
+    s.map_or(core::ptr::null(), |s| keep_text(keep, s))
+}
+
 fn tree_descs(nodes: &[crate::TreeNode], keep: &mut Keep) -> Box<[sys::XtkTreeNodeDesc]> {
     let descs: Vec<sys::XtkTreeNodeDesc> = nodes
         .iter()
@@ -245,10 +264,11 @@ fn tree_descs(nodes: &[crate::TreeNode], keep: &mut Keep) -> Box<[sys::XtkTreeNo
             let kids = tree_descs(&node.children, keep);
             let mut desc: sys::XtkTreeNodeDesc = unsafe { core::mem::zeroed() };
             desc.text = keep_text(keep, &node.text);
-            desc.icon = node.icon.as_deref().map_or(core::ptr::null(), |i| keep_text(keep, i));
+            desc.icon = keep_opt(keep, node.icon.as_deref());
             desc.expanded = node.expanded;
             desc.disabled = node.disabled;
             desc.checked = node.checked;
+            desc.unrealized = node.unrealized;
             desc.child_count = kids.len() as i32;
             desc.children = if kids.is_empty() { core::ptr::null() } else { kids.as_ptr() };
             keep.nodes.push(kids);
@@ -261,29 +281,35 @@ fn tree_descs(nodes: &[crate::TreeNode], keep: &mut Keep) -> Box<[sys::XtkTreeNo
 unsafe fn apply_nav(
     txn: &mut sys::XtkTxn,
     target: sys::XtkNodeRef,
-    xs: &[(u32, Option<String>, Option<String>)],
+    xs: &[crate::NavItem],
     titlebar: u8,
     title: Option<&str>,
 ) -> bool {
-    let icons: Vec<Option<&str>> = xs.iter().map(|(_, i, _)| i.as_deref()).collect();
-    let labels: Vec<Option<&str>> = xs.iter().map(|(_, _, l)| l.as_deref()).collect();
-    with_cstrs(&icons, |i| {
-        with_cstrs(&labels, |l| {
-            with_cstrs(&[title], |t| {
-                let items: Vec<sys::XtkNavItemDesc> = xs
-                    .iter()
-                    .enumerate()
-                    .map(|(n, (kind, _, _))| sys::XtkNavItemDesc { kind: *kind as _, icon: i[n], label: l[n] })
-                    .collect();
-                let mut desc: sys::XtkNavDesc = unsafe { core::mem::zeroed() };
-                desc.items = items.as_ptr();
-                desc.nitem = items.len() as i32;
-                desc.window_title_bar = titlebar;
-                desc.app_title = t[0];
-                unsafe { sys::xtk_txn_setnav(txn, target, &desc) }
-            })
+    let mut keep = Keep::default();
+    let items: Vec<sys::XtkNavItemDesc> = xs
+        .iter()
+        .map(|item| {
+            let mut desc: sys::XtkNavItemDesc = unsafe { core::mem::zeroed() };
+            desc.kind = item.kind as _;
+            desc.icon = keep_opt(&mut keep, item.icon.as_deref());
+            desc.label = keep_opt(&mut keep, item.label.as_deref());
+            desc.expanded = item.expanded;
+            desc.unrealized = item.unrealized;
+            if let Some(badge) = &item.badge {
+                desc.has_badge = true;
+                desc.badge_mode = badge.mode as _;
+                desc.badge_value = badge.value;
+                desc.badge_icon = keep_opt(&mut keep, badge.icon.as_deref());
+            }
+            desc
         })
-    })
+        .collect();
+    let mut desc: sys::XtkNavDesc = unsafe { core::mem::zeroed() };
+    desc.items = items.as_ptr();
+    desc.nitem = items.len() as i32;
+    desc.window_title_bar = titlebar;
+    desc.app_title = keep_opt(&mut keep, title);
+    unsafe { sys::xtk_txn_setnav(txn, target, &desc) }
 }
 
 fn tree_flat_count(nodes: &[crate::TreeNode]) -> i32 {
@@ -448,6 +474,7 @@ impl<'r, 'a, 'ui, A: App> Recon<'r, 'a, 'ui, A> {
         }
         let (hooks, wanted) = self.hooks(id);
         let state = Rc::new(NodeState {
+            ty,
             shared: Cell::new(self.shared),
             handlers: RefCell::new(hooks),
             window: Cell::new(None),

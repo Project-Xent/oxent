@@ -14,6 +14,11 @@ pub(crate) fn none() -> sys::XtkNodeRef {
     sys::XtkNodeRef { kind: sys::XTK_REF_NONE, u: sys::XtkNodeRef__bindgen_ty_1 { existing: 0 } }
 }
 
+pub(crate) fn text(s: sys::XtkValue__bindgen_ty_1__bindgen_ty_1) -> String {
+    let bytes = unsafe { std::slice::from_raw_parts(s.data.cast::<u8>(), s.len as usize) };
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
 fn string(s: &str) -> sys::XtkValue {
     sys::XtkValue {
         kind: sys::XTK_VALUE_STRING,

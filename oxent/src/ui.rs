@@ -1,4 +1,7 @@
-use crate::{FillRule, KeyEvent, LineCap, LineJoin, LinearGrad, ScrollPos, SelRange, TreeNode, Value};
+use crate::{
+    Density, FillRule, KeyEvent, LineCap, LineJoin, LinearGrad, NavItem, ScrollPos, Segment, SelRange, TabPage,
+    TreeNode, Value,
+};
 use core::any::Any;
 use core::cell::RefCell;
 use core::hash::{Hash, Hasher};
@@ -30,9 +33,10 @@ pub(crate) enum Val {
 #[derive(Clone, PartialEq)]
 pub(crate) enum Model {
     Strings(Vec<String>),
-    Tabs(Vec<(Option<String>, String)>),
+    Tabs(Vec<TabPage>),
+    Segments(Vec<Segment>),
     Selector(Vec<(Option<String>, String, bool)>),
-    Nav(Vec<(u32, Option<String>, Option<String>)>, u8, Option<String>),
+    Nav(Vec<NavItem>, u8, Option<String>),
     Tree(Vec<TreeNode>),
 }
 
@@ -41,6 +45,7 @@ impl Model {
         match self {
             Model::Strings(_) => Model::Strings(Vec::new()),
             Model::Tabs(_) => Model::Tabs(Vec::new()),
+            Model::Segments(_) => Model::Segments(Vec::new()),
             Model::Selector(_) => Model::Selector(Vec::new()),
             Model::Nav(..) => Model::Nav(Vec::new(), 0, None),
             Model::Tree(_) => Model::Tree(Vec::new()),
@@ -221,6 +226,28 @@ impl<'ui> Arena<'ui> {
             raw.extend_from_slice(&v.to_le_bytes());
         }
         self.set_bytes(el, id, &raw);
+    }
+
+    pub(crate) fn set_i32s(&self, el: u32, id: u32, xs: &[i32]) {
+        let raw: Vec<u8> = xs.iter().flat_map(|v| v.to_le_bytes()).collect();
+        self.set_bytes(el, id, &raw);
+    }
+
+    pub(crate) fn set_densities(&self, el: u32, id: u32, items: &[Density]) {
+        let bars: Vec<sys::XtkCalendarDensity> = items
+            .iter()
+            .map(|item| {
+                let mut bar: sys::XtkCalendarDensity = unsafe { core::mem::zeroed() };
+                bar.date = item.date;
+                for (slot, &rgba) in bar.colors.iter_mut().zip(item.colors) {
+                    slot.rgba = rgba;
+                    bar.ncolor += 1;
+                }
+                bar
+            })
+            .collect();
+        let raw = unsafe { core::slice::from_raw_parts(bars.as_ptr().cast::<u8>(), size_of_val(&bars[..])) };
+        self.set_bytes(el, id, raw);
     }
 
     pub(crate) fn set_points(&self, el: u32, id: u32, pts: &[(f32, f32)]) {
@@ -602,6 +629,9 @@ pub(crate) mod payload {
     }
     pub fn move_(p: &sys::XtkEventPayload) -> (i32, i32) {
         unsafe { (p.u.move_.from, p.u.move_.to) }
+    }
+    pub fn window(p: &sys::XtkEventPayload) -> (i32, i32) {
+        unsafe { (p.u.window.first, p.u.window.last) }
     }
     pub fn range(p: &sys::XtkEventPayload) -> (f32, f32) {
         unsafe { (p.u.range.start, p.u.range.end) }

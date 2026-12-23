@@ -1,5 +1,5 @@
 use crate::common;
-use oxent::{A11y, El, FlexAlign, FlexWrap, FontWeight, TextTrim, Ui};
+use oxent::{A11y, El, FlexAlign, FlexWrap, FontStyle, FontWeight, TextTrim, Ui};
 
 const RAMP: [(&str, f32, bool); 8] = [
     ("Caption — 12", 12.0, false),
@@ -82,6 +82,14 @@ pub fn view<'ui>(_: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                     .fontsize(14)
                     .textwrap(true)
                     .selectable(true),
+                )),
+            ),
+            common::example(
+                ui,
+                "Font style and decorations.",
+                ui.card().gap(8).children((
+                    ui.text("Italic underlined sample").fontsize(16).fontstyle(FontStyle::Italic).decorations(1),
+                    ui.text("Strikethrough sample").fontsize(16).decorations(2),
                 )),
             ),
         ))

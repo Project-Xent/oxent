@@ -16,16 +16,21 @@ impl Default for State {
 pub enum Msg {
     Pick12(i32),
     Pick24(i32),
+    Clear,
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Pick12(t) => s.t12 = t,
         Msg::Pick24(t) => s.t24 = t,
+        Msg::Clear => s.t12 = -1,
     }
 }
 
 fn time_text(minutes: i32) -> String {
+    if minutes < 0 {
+        return "(no time)".to_owned();
+    }
     format!("Picked: {:02}:{:02}", minutes / 60, minutes % 60)
 }
 
@@ -37,14 +42,17 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
             common::header(
                 ui,
                 "TimePicker",
-                "Like the DatePicker, a button over a flyout of looping selectors. The clock follows the system unless the control says 12 or 24 hours, and the minutes step by the minute increment.",
+                "Like the DatePicker, a button over a flyout of looping selectors. The clock follows Windows.Globalization DateTimeFormatter unless 12 or 24 hours is specified, and SelectedTime is nullable.",
             ),
             common::example(
                 ui,
-                "A 12-hour TimePicker.",
+                "A 12-hour TimePicker with nullable SelectedTime.",
                 common::demo(
                     ui,
-                    ui.timepicker().header("Alarm").time(s.t12).clock(Clock::H12).on_value(Msg::Pick12),
+                    ui.row().gap(12).items(FlexAlign::End).children((
+                        ui.timepicker().header("Alarm").time(s.t12).clock(Clock::H12).on_value(Msg::Pick12),
+                        ui.button("Clear time").on_invoke(Msg::Clear),
+                    )),
                     &time_text(s.t12),
                 ),
             ),

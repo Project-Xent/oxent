@@ -1,11 +1,14 @@
 #![allow(clippy::unnecessary_cast)]
 
 use crate::ui::{Model, Val, payload};
-use crate::{A11y, El, KeyEvent, Kids, LinearGrad, Num, ScrollPos, SelRange, TreeNode, Ui, Value};
+use crate::{
+    A11y, Density, El, KeyEvent, Kids, LinearGrad, NavItem, Num, ScrollPos, Segment, SelRange, TabPage, TreeNode, Ui,
+    Value,
+};
 use core::hash::Hash;
 use oxent_sys as sys;
 
-fn nav_parts(m: Option<Box<Model>>) -> (Vec<(u32, Option<String>, Option<String>)>, u8, Option<String>) {
+fn nav_parts(m: Option<Box<Model>>) -> (Vec<NavItem>, u8, Option<String>) {
     match m.map(|b| *b) {
         Some(Model::Nav(xs, b, t)) => (xs, b, t),
         _ => (Vec::new(), 0, None),
@@ -84,10 +87,34 @@ pub enum ButtonStyle {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CalendarDisplayMode {
+    Month = sys::XTK_CALENDAR_DISPLAY_MONTH as u32,
+    Year = sys::XTK_CALENDAR_DISPLAY_YEAR as u32,
+    Decade = sys::XTK_CALENDAR_DISPLAY_DECADE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CalendarMode {
     Single = sys::XTK_CALENDAR_SINGLE as u32,
     None = sys::XTK_CALENDAR_NONE as u32,
     Multiple = sys::XTK_CALENDAR_MULTIPLE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Casing {
+    Normal = sys::XTK_CASING_NORMAL as u32,
+    Lower = sys::XTK_CASING_LOWER as u32,
+    Upper = sys::XTK_CASING_UPPER as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ClickMode {
+    Release = sys::XTK_CLICK_RELEASE as u32,
+    Press = sys::XTK_CLICK_PRESS as u32,
+    Hover = sys::XTK_CLICK_HOVER as u32,
 }
 
 #[repr(u32)]
@@ -126,6 +153,13 @@ pub enum DropOperation {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DynamicOverflowAction {
+    Adding = sys::XTK_OVERFLOW_ADDING as u32,
+    Removing = sys::XTK_OVERFLOW_REMOVING as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ElementLabel {
     Default = sys::XTK_ELEMENT_LABEL_DEFAULT as u32,
     Collapsed = sys::XTK_ELEMENT_LABEL_COLLAPSED as u32,
@@ -133,9 +167,52 @@ pub enum ElementLabel {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExpandDirection {
+    Down = sys::XTK_EXPAND_DOWN as u32,
+    Up = sys::XTK_EXPAND_UP as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FillRule {
     Evenodd = sys::XTK_FILL_EVENODD as u32,
     Nonzero = sys::XTK_FILL_NONZERO as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FlyoutPlacement {
+    Top = sys::XTK_FLYOUT_PLACE_TOP as u32,
+    Bottom = sys::XTK_FLYOUT_PLACE_BOTTOM as u32,
+    Left = sys::XTK_FLYOUT_PLACE_LEFT as u32,
+    Right = sys::XTK_FLYOUT_PLACE_RIGHT as u32,
+    Full = sys::XTK_FLYOUT_PLACE_FULL as u32,
+    TopEdgeLeft = sys::XTK_FLYOUT_PLACE_TOP_EDGE_LEFT as u32,
+    TopEdgeRight = sys::XTK_FLYOUT_PLACE_TOP_EDGE_RIGHT as u32,
+    BottomEdgeLeft = sys::XTK_FLYOUT_PLACE_BOTTOM_EDGE_LEFT as u32,
+    BottomEdgeRight = sys::XTK_FLYOUT_PLACE_BOTTOM_EDGE_RIGHT as u32,
+    LeftEdgeTop = sys::XTK_FLYOUT_PLACE_LEFT_EDGE_TOP as u32,
+    LeftEdgeBottom = sys::XTK_FLYOUT_PLACE_LEFT_EDGE_BOTTOM as u32,
+    RightEdgeTop = sys::XTK_FLYOUT_PLACE_RIGHT_EDGE_TOP as u32,
+    RightEdgeBottom = sys::XTK_FLYOUT_PLACE_RIGHT_EDGE_BOTTOM as u32,
+    Auto = sys::XTK_FLYOUT_PLACE_AUTO as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FlyoutShowMode {
+    Auto = sys::XTK_FLYOUT_SHOW_AUTO as u32,
+    Standard = sys::XTK_FLYOUT_SHOW_STANDARD as u32,
+    Transient = sys::XTK_FLYOUT_SHOW_TRANSIENT as u32,
+    TransientDismissOnMoveAway = sys::XTK_FLYOUT_SHOW_TRANSIENT_DISMISS_ON_MOVE_AWAY as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FontStyle {
+    Normal = sys::XTK_FONT_STYLE_NORMAL as u32,
+    Oblique = sys::XTK_FONT_STYLE_OBLIQUE as u32,
+    Italic = sys::XTK_FONT_STYLE_ITALIC as u32,
 }
 
 #[repr(u32)]
@@ -307,6 +384,14 @@ pub enum Landmark {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LightDismissOverlay {
+    Auto = sys::XTK_LIGHT_DISMISS_AUTO as u32,
+    On = sys::XTK_LIGHT_DISMISS_ON as u32,
+    Off = sys::XTK_LIGHT_DISMISS_OFF as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LineCap {
     Flat = sys::XTK_CAP_FLAT as u32,
     Round = sys::XTK_CAP_ROUND as u32,
@@ -341,10 +426,26 @@ pub enum LiveSetting {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MenuItemKind {
+    Normal = sys::XTK_MENU_ITEM_NORMAL as u32,
+    Toggle = sys::XTK_MENU_ITEM_TOGGLE as u32,
+    Radio = sys::XTK_MENU_ITEM_RADIO as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NavBackButton {
     Auto = sys::XTK_NAV_BACK_AUTO as u32,
     Visible = sys::XTK_NAV_BACK_VISIBLE as u32,
     Collapsed = sys::XTK_NAV_BACK_COLLAPSED as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NavDisplayMode {
+    Minimal = sys::XTK_NAV_DISPLAY_MINIMAL as u32,
+    Compact = sys::XTK_NAV_DISPLAY_COMPACT as u32,
+    Expanded = sys::XTK_NAV_DISPLAY_EXPANDED as u32,
 }
 
 #[repr(u32)]
@@ -401,6 +502,13 @@ pub enum NavTransitionKind {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NumberValidation {
+    Overwrite = sys::XTK_NUMBER_VALIDATE_OVERWRITE as u32,
+    Disabled = sys::XTK_NUMBER_VALIDATE_DISABLED as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OverflowButton {
     Auto = sys::XTK_OVERFLOW_BUTTON_AUTO as u32,
     Visible = sys::XTK_OVERFLOW_BUTTON_VISIBLE as u32,
@@ -434,6 +542,13 @@ pub enum PipsNavVis {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PipsWrap {
+    None = sys::XTK_PIPS_WRAP_NONE as u32,
+    Wrap = sys::XTK_PIPS_WRAP_WRAP as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProgressState {
     Normal = sys::XTK_PROGRESS_NORMAL as u32,
     Paused = sys::XTK_PROGRESS_PAUSED as u32,
@@ -451,10 +566,61 @@ pub enum PullDirection {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RevealMode {
+    Peek = sys::XTK_REVEAL_PEEK as u32,
+    Hidden = sys::XTK_REVEAL_HIDDEN as u32,
+    Visible = sys::XTK_REVEAL_VISIBLE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ScrollBarIndicator {
     None = sys::XTK_SCROLLBAR_INDICATOR_NONE as u32,
     Touch = sys::XTK_SCROLLBAR_INDICATOR_TOUCH as u32,
     Mouse = sys::XTK_SCROLLBAR_INDICATOR_MOUSE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ScrollBarVis {
+    Auto = sys::XTK_SCROLLBAR_VIS_AUTO as u32,
+    Visible = sys::XTK_SCROLLBAR_VIS_VISIBLE as u32,
+    Hidden = sys::XTK_SCROLLBAR_VIS_HIDDEN as u32,
+    Disabled = sys::XTK_SCROLLBAR_VIS_DISABLED as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ScrollMode {
+    Enabled = sys::XTK_SCROLL_MODE_ENABLED as u32,
+    Disabled = sys::XTK_SCROLL_MODE_DISABLED as u32,
+    Auto = sys::XTK_SCROLL_MODE_AUTO as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SegmentedStyle {
+    Default = sys::XTK_SEGMENTED_DEFAULT as u32,
+    Pivot = sys::XTK_SEGMENTED_PIVOT as u32,
+    Button = sys::XTK_SEGMENTED_BUTTON as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SettingsAlign {
+    Right = sys::XTK_SETTINGS_ALIGN_RIGHT as u32,
+    Left = sys::XTK_SETTINGS_ALIGN_LEFT as u32,
+    Vertical = sys::XTK_SETTINGS_ALIGN_VERTICAL as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SettingsSlot {
+    Content = sys::XTK_SETTINGS_SLOT_CONTENT as u32,
+    Description = sys::XTK_SETTINGS_SLOT_DESCRIPTION as u32,
+    HeaderContent = sys::XTK_SETTINGS_SLOT_HEADER_CONTENT as u32,
+    ItemsHeader = sys::XTK_SETTINGS_SLOT_ITEMS_HEADER as u32,
+    ItemsFooter = sys::XTK_SETTINGS_SLOT_ITEMS_FOOTER as u32,
 }
 
 #[repr(u32)]
@@ -478,6 +644,24 @@ pub enum Spectrum {
     HueSaturation = sys::XTK_SPECTRUM_HUE_SATURATION as u32,
     HueValue = sys::XTK_SPECTRUM_HUE_VALUE as u32,
     SaturationValue = sys::XTK_SPECTRUM_SATURATION_VALUE as u32,
+    ValueHue = sys::XTK_SPECTRUM_VALUE_HUE as u32,
+    SaturationHue = sys::XTK_SPECTRUM_SATURATION_HUE as u32,
+    ValueSaturation = sys::XTK_SPECTRUM_VALUE_SATURATION as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpectrumShape {
+    Box = sys::XTK_SPECTRUM_BOX as u32,
+    Ring = sys::XTK_SPECTRUM_RING as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpinPlacement {
+    Hidden = sys::XTK_SPIN_HIDDEN as u32,
+    Compact = sys::XTK_SPIN_COMPACT as u32,
+    Inline = sys::XTK_SPIN_INLINE as u32,
 }
 
 #[repr(u32)]
@@ -514,10 +698,34 @@ pub enum Stretch {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TabCloseOverlay {
+    Auto = sys::XTK_TAB_CLOSE_AUTO as u32,
+    OnHover = sys::XTK_TAB_CLOSE_ON_HOVER as u32,
+    Always = sys::XTK_TAB_CLOSE_ALWAYS as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TabNav {
     Local = sys::XTK_TAB_NAV_LOCAL as u32,
     Cycle = sys::XTK_TAB_NAV_CYCLE as u32,
     Once = sys::XTK_TAB_NAV_ONCE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TabWidthMode {
+    Equal = sys::XTK_TAB_WIDTH_EQUAL as u32,
+    SizeToContent = sys::XTK_TAB_WIDTH_SIZE_TO_CONTENT as u32,
+    Compact = sys::XTK_TAB_WIDTH_COMPACT as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TeachTipHeroPlacement {
+    Auto = sys::XTK_TIP_HERO_AUTO as u32,
+    Top = sys::XTK_TIP_HERO_TOP as u32,
+    Bottom = sys::XTK_TIP_HERO_BOTTOM as u32,
 }
 
 #[repr(u32)]
@@ -590,6 +798,12 @@ pub enum TickPlacement {
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TipSlot {
+    Hero = sys::XTK_TIP_SLOT_HERO as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TitleBarSlot {
     LeftHeader = sys::XTK_TITLE_BAR_SLOT_LEFT_HEADER as u32,
     Content = sys::XTK_TITLE_BAR_SLOT_CONTENT as u32,
@@ -602,6 +816,14 @@ pub enum TreeSelMode {
     Single = sys::XTK_TREE_SELECT_SINGLE as u32,
     None = sys::XTK_TREE_SELECT_NONE as u32,
     Multiple = sys::XTK_TREE_SELECT_MULTIPLE as u32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum VerticalTipPlacement {
+    Right = sys::XTK_VTIP_RIGHT as u32,
+    Left = sys::XTK_VTIP_LEFT as u32,
+    None = sys::XTK_VTIP_NONE as u32,
 }
 
 impl A11y {
@@ -716,6 +938,10 @@ impl<'ui, M: 'static> Container<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -965,6 +1191,10 @@ impl<'ui, M: 'static> Text<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1017,6 +1247,14 @@ impl<'ui, M: 'static> Text<'ui, M> {
     }
     pub fn fontweight(self, v: FontWeight) -> Self {
         self.0.prop(sys::XTK_PROP_FONT_WEIGHT, Val::Enum(v as u32));
+        self
+    }
+    pub fn fontstyle(self, v: FontStyle) -> Self {
+        self.0.prop(sys::XTK_PROP_FONT_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn decorations(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_DECORATIONS, Val::I32(v));
         self
     }
     pub fn textalign(self, v: TextAlign) -> Self {
@@ -1140,6 +1378,10 @@ impl<'ui, M: 'static> Button<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1196,6 +1438,10 @@ impl<'ui, M: 'static> Button<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -1298,6 +1544,10 @@ impl<'ui, M: 'static> Toggle<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1350,6 +1600,10 @@ impl<'ui, M: 'static> Toggle<'ui, M> {
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -1453,6 +1707,10 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1513,6 +1771,10 @@ impl<'ui, M: 'static> Checkbox<'ui, M> {
     }
     pub fn threestate(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_IS_THREE_STATE, Val::Bool(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -1620,6 +1882,10 @@ impl<'ui, M: 'static> Radio<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1672,6 +1938,14 @@ impl<'ui, M: 'static> Radio<'ui, M> {
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -1774,6 +2048,10 @@ impl<'ui, M: 'static> Switch<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -1830,6 +2108,22 @@ impl<'ui, M: 'static> Switch<'ui, M> {
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn oncontent(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ON_CONTENT, v.as_ref());
+        self
+    }
+    pub fn offcontent(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_OFF_CONTENT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -1930,6 +2224,10 @@ impl<'ui, M: 'static> Slider<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2034,6 +2332,22 @@ impl<'ui, M: 'static> Slider<'ui, M> {
         self.0.prop(sys::XTK_PROP_RANGE_END, Val::F32(v.f32()));
         self
     }
+    pub fn reversed(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_DIRECTION_REVERSED, Val::Bool(v));
+        self
+    }
+    pub fn thumbtip(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_THUMB_TOOLTIP, Val::Bool(v));
+        self
+    }
+    pub fn vtip(self, v: VerticalTipPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_VERTICAL_TIP_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -2083,6 +2397,14 @@ impl<'ui, M: 'static> Slider<'ui, M> {
             let (a, b) = payload::range(p);
             f(a, b)
         });
+        self
+    }
+    pub fn on_thumbstart(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_THUMB_DRAG_START, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_thumbend(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_THUMB_DRAG_END, move |p| f(payload::i32_(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -2136,6 +2458,10 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2200,6 +2526,38 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
         self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
         self
     }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
+    pub fn maxlength(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_LENGTH, Val::I32(v));
+        self
+    }
+    pub fn textalign(self, v: TextAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
+        self
+    }
+    pub fn textwrap(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_WRAP, Val::Bool(v));
+        self
+    }
+    pub fn casing(self, v: Casing) -> Self {
+        self.0.prop(sys::XTK_PROP_CHARACTER_CASING, Val::Enum(v as u32));
+        self
+    }
+    pub fn selstart(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_START, Val::I32(v));
+        self
+    }
+    pub fn sellength(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_LENGTH, Val::I32(v));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -2242,6 +2600,17 @@ impl<'ui, M: 'static> Textbox<'ui, M> {
     }
     pub fn on_change(self, f: impl Fn(String) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CHANGE_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_selection(self, f: impl Fn(f32, f32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECTION_CHANGED, move |p| {
+            let (a, b) = payload::range(p);
+            f(a, b)
+        });
+        self
+    }
+    pub fn on_paste(self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_PASTE, move |p| f(payload::str_(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -2296,6 +2665,10 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2404,6 +2777,30 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
         self.0.prop(sys::XTK_PROP_SCROLL_Y, Val::F32(v.f32()));
         self
     }
+    pub fn hbar(self, v: ScrollBarVis) -> Self {
+        self.0.prop(sys::XTK_PROP_H_SCROLLBAR_VIS, Val::Enum(v as u32));
+        self
+    }
+    pub fn vbar(self, v: ScrollBarVis) -> Self {
+        self.0.prop(sys::XTK_PROP_V_SCROLLBAR_VIS, Val::Enum(v as u32));
+        self
+    }
+    pub fn hmode(self, v: ScrollMode) -> Self {
+        self.0.prop(sys::XTK_PROP_H_SCROLL_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn vmode(self, v: ScrollMode) -> Self {
+        self.0.prop(sys::XTK_PROP_V_SCROLL_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn hanchor(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_H_ANCHOR_RATIO, Val::F32(v.f32()));
+        self
+    }
+    pub fn vanchor(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_V_ANCHOR_RATIO, Val::F32(v.f32()));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -2472,6 +2869,10 @@ impl<'ui, M: 'static> Scroll<'ui, M> {
         self.0.on(sys::XTK_EVENT_SCROLL, move |p| f(payload::scroll(p)));
         self
     }
+    pub fn on_scrollend(self, f: impl Fn(ScrollPos) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SCROLL_COMPLETED, move |p| f(payload::scroll(p)));
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
@@ -2522,6 +2923,10 @@ impl<'ui, M: 'static> Image<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2698,6 +3103,10 @@ impl<'ui, M: 'static> Progress<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -2902,6 +3311,10 @@ impl<'ui, M: 'static> List<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -2982,6 +3395,18 @@ impl<'ui, M: 'static> List<'ui, M> {
     }
     pub fn rectsel(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
+        self
+    }
+    pub fn multicheck(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MULTI_CHECKBOX, Val::Bool(v));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
+    pub fn cachelen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CACHE_LENGTH, Val::F32(v.f32()));
         self
     }
     pub fn contentw(self, v: impl Num) -> Self {
@@ -3121,6 +3546,10 @@ impl<'ui, M: 'static> Tab<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3264,6 +3693,10 @@ impl<'ui, M: 'static> Card<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3512,6 +3945,10 @@ impl<'ui, M: 'static> Divider<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -3652,6 +4089,10 @@ impl<'ui, M: 'static> Canvas<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -3801,6 +4242,10 @@ impl<'ui, M: 'static> Password<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -3853,6 +4298,26 @@ impl<'ui, M: 'static> Password<'ui, M> {
     }
     pub fn enabled(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
+    pub fn maxlength(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_LENGTH, Val::I32(v));
+        self
+    }
+    pub fn passwordchar(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_PASSWORD_CHAR, v.as_ref());
+        self
+    }
+    pub fn reveal(self, v: RevealMode) -> Self {
+        self.0.prop(sys::XTK_PROP_REVEAL_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -3951,6 +4416,10 @@ impl<'ui, M: 'static> Number<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4017,8 +4486,40 @@ impl<'ui, M: 'static> Number<'ui, M> {
         self.0.prop(sys::XTK_PROP_STEP_F64, Val::F64(v.f64()));
         self
     }
-    pub fn hidespin(self, v: bool) -> Self {
-        self.0.prop(sys::XTK_PROP_HIDE_SPIN, Val::Bool(v));
+    pub fn spin(self, v: SpinPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_SPIN_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
+    pub fn largestep(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_LARGE_STEP_F64, Val::F64(v.f64()));
+        self
+    }
+    pub fn validation(self, v: NumberValidation) -> Self {
+        self.0.prop(sys::XTK_PROP_VALIDATION_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn wrapenabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn expression(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ACCEPTS_EXPRESSION, Val::Bool(v));
+        self
+    }
+    pub fn placeholder(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_PLACEHOLDER, v.as_ref());
+        self
+    }
+    pub fn textalign(self, v: TextAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_ALIGN, Val::Enum(v as u32));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -4118,6 +4619,10 @@ impl<'ui, M: 'static> Link<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4170,6 +4675,10 @@ impl<'ui, M: 'static> Link<'ui, M> {
     }
     pub fn url(self, v: impl AsRef<str>) -> Self {
         self.0.text(sys::XTK_PROP_URL, v.as_ref());
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -4272,6 +4781,10 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4328,6 +4841,18 @@ impl<'ui, M: 'static> Repeat<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn delay(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_REPEAT_DELAY, Val::I32(v));
+        self
+    }
+    pub fn interval(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_REPEAT_INTERVAL, Val::I32(v));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -4427,6 +4952,10 @@ impl<'ui, M: 'static> Progressring<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -4591,6 +5120,10 @@ impl<'ui, M: 'static> Badge<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4745,6 +5278,10 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4803,6 +5340,34 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
+    pub fn placement(self, v: FlyoutPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
+    pub fn showmode(self, v: FlyoutShowMode) -> Self {
+        self.0.prop(sys::XTK_PROP_SHOW_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn overlaymode(self, v: LightDismissOverlay) -> Self {
+        self.0.prop(sys::XTK_PROP_OVERLAY_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn openanim(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN_CLOSE_ANIM, Val::Bool(v));
+        self
+    }
+    pub fn offsetx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn offsety(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_Y, Val::F32(v.f32()));
+        self
+    }
+    pub fn targetid(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TARGET_ID, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -4841,6 +5406,20 @@ impl<'ui, M: 'static> Tooltip<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -4895,6 +5474,10 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -4953,6 +5536,34 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
+    pub fn placement(self, v: FlyoutPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
+    pub fn showmode(self, v: FlyoutShowMode) -> Self {
+        self.0.prop(sys::XTK_PROP_SHOW_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn overlaymode(self, v: LightDismissOverlay) -> Self {
+        self.0.prop(sys::XTK_PROP_OVERLAY_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn openanim(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN_CLOSE_ANIM, Val::Bool(v));
+        self
+    }
+    pub fn offsetx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn offsety(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_Y, Val::F32(v.f32()));
+        self
+    }
+    pub fn targetid(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TARGET_ID, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -4991,6 +5602,34 @@ impl<'ui, M: 'static> Flyout<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_opening(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENING, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -5045,6 +5684,10 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5103,6 +5746,34 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
         self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
         self
     }
+    pub fn placement(self, v: FlyoutPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
+    pub fn showmode(self, v: FlyoutShowMode) -> Self {
+        self.0.prop(sys::XTK_PROP_SHOW_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn overlaymode(self, v: LightDismissOverlay) -> Self {
+        self.0.prop(sys::XTK_PROP_OVERLAY_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn openanim(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN_CLOSE_ANIM, Val::Bool(v));
+        self
+    }
+    pub fn offsetx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_X, Val::F32(v.f32()));
+        self
+    }
+    pub fn offsety(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OFFSET_Y, Val::F32(v.f32()));
+        self
+    }
+    pub fn targetid(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TARGET_ID, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -5141,6 +5812,34 @@ impl<'ui, M: 'static> Menufly<'ui, M> {
     }
     pub fn a11y(self, a11y: A11y) -> Self {
         self.0.a11y(a11y);
+        self
+    }
+    pub fn on_opening(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENING, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -5194,6 +5893,10 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -5252,6 +5955,10 @@ impl<'ui, M: 'static> Dropdown<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -5360,6 +6067,10 @@ impl<'ui, M: 'static> Split<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5416,6 +6127,10 @@ impl<'ui, M: 'static> Split<'ui, M> {
     }
     pub fn style(self, v: ButtonStyle) -> Self {
         self.0.prop(sys::XTK_PROP_BUTTON_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -5524,6 +6239,10 @@ impl<'ui, M: 'static> Combo<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5586,6 +6305,26 @@ impl<'ui, M: 'static> Combo<'ui, M> {
         self.0.prop(sys::XTK_PROP_IS_EDITABLE, Val::Bool(v));
         self
     }
+    pub fn open(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
+        self
+    }
+    pub fn maxdropdownh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_DROPDOWN_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn textsearch(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TEXT_SEARCH, Val::Bool(v));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -5639,6 +6378,10 @@ impl<'ui, M: 'static> Combo<'ui, M> {
     }
     pub fn on_submit(self, f: impl Fn(String) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_SUBMIT_STRING, move |p| f(payload::str_(p)));
+        self
+    }
+    pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -5698,6 +6441,10 @@ impl<'ui, M: 'static> Expander<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -5752,6 +6499,10 @@ impl<'ui, M: 'static> Expander<'ui, M> {
         self.0.prop(sys::XTK_PROP_CONTENT_HEIGHT, Val::F32(v.f32()));
         self
     }
+    pub fn direction(self, v: ExpandDirection) -> Self {
+        self.0.prop(sys::XTK_PROP_EXPAND_DIRECTION, Val::Enum(v as u32));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -5794,6 +6545,20 @@ impl<'ui, M: 'static> Expander<'ui, M> {
     }
     pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_expanding(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_EXPANDING, msg);
+        self
+    }
+    pub fn on_collapsed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_COLLAPSED, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -5846,6 +6611,10 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -5912,6 +6681,22 @@ impl<'ui, M: 'static> Exphead<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -6004,6 +6789,10 @@ impl<'ui, M: 'static> Expbody<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6253,6 +7042,10 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -6311,6 +7104,22 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
         self.0.prop(sys::XTK_PROP_CLOSABLE, Val::Bool(v));
         self
     }
+    pub fn open(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
+        self
+    }
+    pub fn iconvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ICON_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn action(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACTION_TEXT, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -6353,6 +7162,34 @@ impl<'ui, M: 'static> Infobar<'ui, M> {
     }
     pub fn on_close(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_CLOSE, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -6406,6 +7243,10 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6482,6 +7323,26 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
     }
+    pub fn primary_enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_PRIMARY_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn secondary_enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SECONDARY_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn full_size(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_FULL_SIZE, Val::Bool(v));
+        self
+    }
+    pub fn closable(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CLOSABLE, Val::Bool(v));
+        self
+    }
+    pub fn defer_close(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_DEFER_CLOSE, Val::Bool(v));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -6531,6 +7392,20 @@ impl<'ui, M: 'static> Dialog<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -6583,6 +7458,10 @@ impl<'ui, M: 'static> Dialogbody<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -6831,6 +7710,10 @@ impl<'ui, M: 'static> Menubar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -6974,6 +7857,10 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7036,6 +7923,22 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
         self
     }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -7081,6 +7984,10 @@ impl<'ui, M: 'static> Menuitem<'ui, M> {
         M: Clone,
     {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_change(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_CHANGE_BOOL, move |p| f(payload::bool_(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -7133,6 +8040,10 @@ impl<'ui, M: 'static> Nav<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -7213,6 +8124,30 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         self.0.prop(sys::XTK_PROP_NAV_BACK_ENABLED, Val::Bool(v));
         self
     }
+    pub fn showtoggle(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SHOW_PANE_TOGGLE, Val::Bool(v));
+        self
+    }
+    pub fn openlen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN_PANE_LENGTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn compactlen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_COMPACT_PANE_LENGTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn compactthresh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_COMPACT_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn expandedthresh(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_EXPANDED_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -7271,6 +8206,45 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         self.0.on_value(sys::XTK_EVENT_BACK_REQUESTED, msg);
         self
     }
+    pub fn on_expand(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TREE_EXPAND, move |p| {
+            let (a, b) = payload::index_bool(p);
+            f(a, b)
+        });
+        self
+    }
+    pub fn on_opening(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENING, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
+        self
+    }
+    pub fn on_displaychanged(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DISPLAY_CHANGED, move |p| f(payload::i32_(p)));
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
@@ -7279,14 +8253,10 @@ impl<'ui, M: 'static> Nav<'ui, M> {
         self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
-    pub fn items(self, items: &[(NavKind, Option<&str>, Option<&str>)]) -> Self {
+    pub fn items<T: Into<NavItem>>(self, items: impl IntoIterator<Item = T>) -> Self {
         self.0.model(|m| {
             let (_, b, t) = nav_parts(m);
-            Model::Nav(
-                items.iter().map(|(k, i, l)| (*k as u32, i.map(str::to_owned), l.map(str::to_owned))).collect(),
-                b,
-                t,
-            )
+            Model::Nav(items.into_iter().map(Into::into).collect(), b, t)
         });
         self
     }
@@ -7349,6 +8319,10 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7409,6 +8383,22 @@ impl<'ui, M: 'static> Navitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -7510,6 +8500,10 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7584,6 +8578,18 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
         self.0.prop(sys::XTK_PROP_ADD_VISIBLE, Val::Bool(v));
         self
     }
+    pub fn widthmode(self, v: TabWidthMode) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_WIDTH_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn closeoverlay(self, v: TabCloseOverlay) -> Self {
+        self.0.prop(sys::XTK_PROP_CLOSE_OVERLAY_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn reorder(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CAN_REORDER, Val::Bool(v));
+        self
+    }
     pub fn m(self, v: impl Num) -> Self {
         self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
         self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
@@ -7642,8 +8648,8 @@ impl<'ui, M: 'static> Tabs<'ui, M> {
         self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
-    pub fn items(self, items: &[(Option<&str>, &str)]) -> Self {
-        self.0.model(|_| Model::Tabs(items.iter().map(|(i, l)| (i.map(str::to_owned), (*l).to_owned())).collect()));
+    pub fn items<T: Into<TabPage>>(self, items: impl IntoIterator<Item = T>) -> Self {
+        self.0.model(|_| Model::Tabs(items.into_iter().map(Into::into).collect()));
         self
     }
 }
@@ -7689,6 +8695,10 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -7751,6 +8761,22 @@ impl<'ui, M: 'static> Tabitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -7852,6 +8878,10 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -7916,6 +8946,22 @@ impl<'ui, M: 'static> Listitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -8017,6 +9063,10 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8097,6 +9147,18 @@ impl<'ui, M: 'static> Listbox<'ui, M> {
     }
     pub fn rectsel(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
+        self
+    }
+    pub fn multicheck(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MULTI_CHECKBOX, Val::Bool(v));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
+    pub fn cachelen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CACHE_LENGTH, Val::F32(v.f32()));
         self
     }
     pub fn contentw(self, v: impl Num) -> Self {
@@ -8238,6 +9300,10 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8318,6 +9384,18 @@ impl<'ui, M: 'static> Gridview<'ui, M> {
     }
     pub fn rectsel(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
+        self
+    }
+    pub fn multicheck(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MULTI_CHECKBOX, Val::Bool(v));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
+    pub fn cachelen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CACHE_LENGTH, Val::F32(v.f32()));
         self
     }
     pub fn contentw(self, v: impl Num) -> Self {
@@ -8459,6 +9537,10 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8539,6 +9621,18 @@ impl<'ui, M: 'static> Repeater<'ui, M> {
     }
     pub fn rectsel(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_RECTANGLE_SELECTION, Val::Bool(v));
+        self
+    }
+    pub fn multicheck(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MULTI_CHECKBOX, Val::Bool(v));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
+    pub fn cachelen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CACHE_LENGTH, Val::F32(v.f32()));
         self
     }
     pub fn contentw(self, v: impl Num) -> Self {
@@ -8657,6 +9751,10 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -8733,6 +9831,18 @@ impl<'ui, M: 'static> Itemsview<'ui, M> {
     }
     pub fn invoked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ITEM_INVOKED_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn multicheck(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MULTI_CHECKBOX, Val::Bool(v));
+        self
+    }
+    pub fn followfocus(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_FOLLOWS_FOCUS, Val::Bool(v));
+        self
+    }
+    pub fn cachelen(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_CACHE_LENGTH, Val::F32(v.f32()));
         self
     }
     pub fn first(self, v: i32) -> Self {
@@ -8876,6 +9986,10 @@ impl<'ui, M: 'static> Flip<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -9035,6 +10149,10 @@ impl<'ui, M: 'static> Pips<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9099,6 +10217,18 @@ impl<'ui, M: 'static> Pips<'ui, M> {
     }
     pub fn nav(self, v: PipsNavVis) -> Self {
         self.0.prop(sys::XTK_PROP_NAV_VISIBILITY, Val::Enum(v as u32));
+        self
+    }
+    pub fn wrap(self, v: PipsWrap) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn prevvis(self, v: PipsNavVis) -> Self {
+        self.0.prop(sys::XTK_PROP_PREV_VISIBILITY, Val::Enum(v as u32));
+        self
+    }
+    pub fn nextvis(self, v: PipsNavVis) -> Self {
+        self.0.prop(sys::XTK_PROP_NEXT_VISIBILITY, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -9205,6 +10335,10 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9263,6 +10397,26 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
         self.0.text(sys::XTK_PROP_ICON, v.as_ref());
         self
     }
+    pub fn open(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
+        self
+    }
+    pub fn maxlist(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_SUGGESTION_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn updatetext(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_UPDATE_TEXT_ON_SELECT, Val::Bool(v));
+        self
+    }
+    pub fn header(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_HEADER, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -9316,6 +10470,10 @@ impl<'ui, M: 'static> Suggest<'ui, M> {
     }
     pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_open(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
@@ -9375,6 +10533,10 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9427,6 +10589,10 @@ impl<'ui, M: 'static> Togglesplit<'ui, M> {
     }
     pub fn checked(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -9540,6 +10706,10 @@ impl<'ui, M: 'static> Radiogroup<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -9721,6 +10891,10 @@ impl<'ui, M: 'static> Rating<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -9797,6 +10971,54 @@ impl<'ui, M: 'static> Rating<'ui, M> {
     }
     pub fn readonly(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_READ_ONLY, Val::Bool(v));
+        self
+    }
+    pub fn glyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_GLYPH, v.as_ref());
+        self
+    }
+    pub fn unsetglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_UNSET_GLYPH, v.as_ref());
+        self
+    }
+    pub fn image(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_IMAGE, Val::Resource(v));
+        self
+    }
+    pub fn unsetimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_UNSET_IMAGE, Val::Resource(v));
+        self
+    }
+    pub fn placeholderglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_PLACEHOLDER_GLYPH, v.as_ref());
+        self
+    }
+    pub fn placeholderimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_PLACEHOLDER_IMAGE, Val::Resource(v));
+        self
+    }
+    pub fn hoverglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_HOVER_GLYPH, v.as_ref());
+        self
+    }
+    pub fn hoverimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_HOVER_IMAGE, Val::Resource(v));
+        self
+    }
+    pub fn hoverplaceholderglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_HOVER_PLACEHOLDER_GLYPH, v.as_ref());
+        self
+    }
+    pub fn hoverplaceholderimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_HOVER_PLACEHOLDER_IMAGE, Val::Resource(v));
+        self
+    }
+    pub fn disabledglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_RATING_DISABLED_GLYPH, v.as_ref());
+        self
+    }
+    pub fn disabledimage(self, v: u64) -> Self {
+        self.0.prop(sys::XTK_PROP_RATING_DISABLED_IMAGE, Val::Resource(v));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -9900,6 +11122,10 @@ impl<'ui, M: 'static> Selector<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -10070,6 +11296,10 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10130,6 +11360,22 @@ impl<'ui, M: 'static> Selectoritem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -10229,6 +11475,10 @@ impl<'ui, M: 'static> Breadcrumb<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -10397,6 +11647,10 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10457,6 +11711,22 @@ impl<'ui, M: 'static> Crumb<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -10559,6 +11829,10 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -10649,6 +11923,14 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.prop(sys::XTK_PROP_PLACEMENT_MARGIN, Val::F32(v.f32()));
         self
     }
+    pub fn constrain(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CONSTRAIN_TO_ROOT, Val::Bool(v));
+        self
+    }
+    pub fn heroplacement(self, v: TeachTipHeroPlacement) -> Self {
+        self.0.prop(sys::XTK_PROP_HERO_PLACEMENT, Val::Enum(v as u32));
+        self
+    }
     pub fn open(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_OPEN, Val::Bool(v));
         self
@@ -10704,6 +11986,20 @@ impl<'ui, M: 'static> Teachtip<'ui, M> {
         self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
         self
     }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
@@ -10754,6 +12050,10 @@ impl<'ui, M: 'static> Tree<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -10820,6 +12120,14 @@ impl<'ui, M: 'static> Tree<'ui, M> {
     }
     pub fn first(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_REALIZED_FIRST, Val::I32(v));
+        self
+    }
+    pub fn expandedglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_EXPANDED_GLYPH, v.as_ref());
+        self
+    }
+    pub fn collapsedglyph(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_COLLAPSED_GLYPH, v.as_ref());
         self
     }
     pub fn contentw(self, v: impl Num) -> Self {
@@ -10965,6 +12273,10 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -11025,6 +12337,22 @@ impl<'ui, M: 'static> Treeitem<'ui, M> {
     }
     pub fn expanded(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -11128,6 +12456,10 @@ impl<'ui, M: 'static> Refresh<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11286,6 +12618,10 @@ impl<'ui, M: 'static> Avatar<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11464,6 +12800,10 @@ impl<'ui, M: 'static> Pager<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -11659,6 +12999,10 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -11757,6 +13101,10 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
         self.0.prop(sys::XTK_PROP_COMPACT_PANE_LENGTH, Val::F32(v.f32()));
         self
     }
+    pub fn overlaymode(self, v: LightDismissOverlay) -> Self {
+        self.0.prop(sys::XTK_PROP_OVERLAY_MODE, Val::Enum(v as u32));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -11825,6 +13173,34 @@ impl<'ui, M: 'static> Splitview<'ui, M> {
         self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
+    pub fn on_opening(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENING, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
@@ -11875,6 +13251,10 @@ impl<'ui, M: 'static> Splitpane<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -12121,6 +13501,10 @@ impl<'ui, M: 'static> Splitbody<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -12370,6 +13754,10 @@ impl<'ui, M: 'static> Titlebar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12555,6 +13943,10 @@ impl<'ui, M: 'static> Scrollbar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12731,6 +14123,10 @@ impl<'ui, M: 'static> Looping<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -12910,6 +14306,10 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -12974,6 +14374,34 @@ impl<'ui, M: 'static> Datepicker<'ui, M> {
     }
     pub fn maxyear(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_MAX_YEAR, Val::I32(v));
+        self
+    }
+    pub fn dayvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_DAY_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn monthvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_MONTH_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn yearvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_YEAR_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn dayformat(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DAY_FORMAT, v.as_ref());
+        self
+    }
+    pub fn monthformat(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_MONTH_FORMAT, v.as_ref());
+        self
+    }
+    pub fn yearformat(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_YEAR_FORMAT, v.as_ref());
+        self
+    }
+    pub fn calendarid(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_CALENDAR_ID, v.as_ref());
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -13070,6 +14498,10 @@ impl<'ui, M: 'static> Timepicker<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13234,6 +14666,10 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13292,6 +14728,10 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
         self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
         self
     }
+    pub fn display(self, v: CalendarDisplayMode) -> Self {
+        self.0.prop(sys::XTK_PROP_DISPLAY_MODE, Val::Enum(v as u32));
+        self
+    }
     pub fn mindate(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_MIN_DATE, Val::I32(v));
         self
@@ -13304,6 +14744,26 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
         self.0.prop(sys::XTK_PROP_FIRST_DAY, Val::I32(v));
         self
     }
+    pub fn weeks(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_WEEKS_IN_VIEW, Val::I32(v));
+        self
+    }
+    pub fn outofscope(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_OUT_OF_SCOPE_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn todayhighlighted(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TODAY_HIGHLIGHTED, Val::Bool(v));
+        self
+    }
+    pub fn grouplabel(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_GROUP_LABEL_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn dayofweekformat(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DAY_OF_WEEK_FORMAT, v.as_ref());
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -13314,6 +14774,18 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
     }
     pub fn tabnav(self, v: TabNav) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selecteddates(self, v: &[i32]) -> Self {
+        self.0.arena().set_i32s(self.0.id, sys::XTK_PROP_SELECTED_DATES, v);
+        self
+    }
+    pub fn blackoutdates(self, v: &[i32]) -> Self {
+        self.0.arena().set_i32s(self.0.id, sys::XTK_PROP_BLACKOUT_DATES, v);
+        self
+    }
+    pub fn densities(self, v: &[Density]) -> Self {
+        self.0.arena().set_densities(self.0.id, sys::XTK_PROP_DENSITY_BARS, v);
         self
     }
     pub fn m(self, v: impl Num) -> Self {
@@ -13347,6 +14819,17 @@ impl<'ui, M: 'static> Calendar<'ui, M> {
     pub fn on_date(self, f: impl Fn(i32, bool) -> M + 'static) -> Self {
         self.0.on(sys::XTK_EVENT_DATE_SELECT, move |p| {
             let (a, b) = payload::index_bool(p);
+            f(a, b)
+        });
+        self
+    }
+    pub fn on_displaychanged(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_DISPLAY_CHANGED, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_visiblerange(self, f: impl Fn(i32, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_REALIZE, move |p| {
+            let (a, b) = payload::window(p);
             f(a, b)
         });
         self
@@ -13403,6 +14886,10 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -13457,6 +14944,14 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
         self.0.prop(sys::XTK_PROP_COLOR, Val::Color(v));
         self
     }
+    pub fn prevcolor(self, v: u32) -> Self {
+        self.0.prop(sys::XTK_PROP_PREV_COLOR, Val::Color(v));
+        self
+    }
+    pub fn hasprevcolor(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_HAS_PREV_COLOR, Val::Bool(v));
+        self
+    }
     pub fn alpha(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_ALPHA_ENABLED, Val::Bool(v));
         self
@@ -13465,8 +14960,64 @@ impl<'ui, M: 'static> Colorpicker<'ui, M> {
         self.0.prop(sys::XTK_PROP_MORE_BUTTON_VISIBLE, Val::Bool(v));
         self
     }
+    pub fn spectrumvis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SPECTRUM_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn previewvis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_COLOR_PREVIEW_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn slidervis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_COLOR_SLIDER_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn alphaslidervis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ALPHA_SLIDER_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn channelinputvis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHANNEL_INPUT_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn alphainputvis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ALPHA_INPUT_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn hexinputvis(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_HEX_INPUT_VISIBLE, Val::Bool(v));
+        self
+    }
     pub fn spectrum(self, v: Spectrum) -> Self {
         self.0.prop(sys::XTK_PROP_SPECTRUM, Val::Enum(v as u32));
+        self
+    }
+    pub fn spectrumshape(self, v: SpectrumShape) -> Self {
+        self.0.prop(sys::XTK_PROP_SPECTRUM_SHAPE, Val::Enum(v as u32));
+        self
+    }
+    pub fn minhue(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_HUE, Val::I32(v));
+        self
+    }
+    pub fn maxhue(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_HUE, Val::I32(v));
+        self
+    }
+    pub fn minsat(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_SATURATION, Val::I32(v));
+        self
+    }
+    pub fn maxsat(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_SATURATION, Val::I32(v));
+        self
+    }
+    pub fn minval(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MIN_VALUE, Val::I32(v));
+        self
+    }
+    pub fn maxval(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_MAX_VALUE, Val::I32(v));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -13563,6 +15114,10 @@ impl<'ui, M: 'static> Colheader<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13714,6 +15269,10 @@ impl<'ui, M: 'static> Colitem<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -13888,6 +15447,10 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -14010,6 +15573,38 @@ impl<'ui, M: 'static> Commandbar<'ui, M> {
         self.0.on(sys::XTK_EVENT_OPEN, move |p| f(payload::bool_(p)));
         self
     }
+    pub fn on_opening(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENING, msg);
+        self
+    }
+    pub fn on_opened(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_OPENED, msg);
+        self
+    }
+    pub fn on_closing(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSING, msg);
+        self
+    }
+    pub fn on_closed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_CLOSED, msg);
+        self
+    }
+    pub fn on_overflowchanging(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_OVERFLOW_CHANGING, move |p| f(payload::i32_(p)));
+        self
+    }
     pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
         self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
         self
@@ -14061,6 +15656,10 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14133,6 +15732,10 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
         self
     }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
+        self
+    }
     pub fn tabstop(self, v: bool) -> Self {
         self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
         self
@@ -14188,6 +15791,12 @@ impl<'ui, M: 'static> Appbarbutton<'ui, M> {
         self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
         self
     }
+    pub fn menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        let fly = self.0.fresh(sys::XTK_CTRL_MENUFLY, &raw const sys::flux_ctrl_menufly);
+        items.attach(&fly);
+        self.0.kid(fly.id);
+        self
+    }
 }
 
 impl<'ui, M: 'static> From<Appbarbutton<'ui, M>> for El<'ui, M> {
@@ -14231,6 +15840,10 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14305,6 +15918,10 @@ impl<'ui, M: 'static> Appbartoggle<'ui, M> {
     }
     pub fn order(self, v: i32) -> Self {
         self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn clickmode(self, v: ClickMode) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_MODE, Val::Enum(v as u32));
         self
     }
     pub fn tabstop(self, v: bool) -> Self {
@@ -14401,6 +16018,10 @@ impl<'ui, M: 'static> Appbarsep<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14519,6 +16140,200 @@ impl<'ui, M: 'static> Kids<'ui, M> for Appbarsep<'ui, M> {
     }
 }
 
+pub struct Appbarelement<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn appbarelement(&self) -> Appbarelement<'ui, M> {
+        let c = Appbarelement(self.el(sys::XTK_CTRL_APPBARELEMENT, &raw const sys::flux_ctrl_appbarelement));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Appbarelement<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn pl(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn pt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn pr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn pb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn secondary(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SECONDARY, Val::Bool(v));
+        self
+    }
+    pub fn order(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_DYNAMIC_OVERFLOW_ORDER, Val::I32(v));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn p(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn px(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn py(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn padding(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_PADDING_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_PADDING_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Appbarelement<'ui, M>> for El<'ui, M> {
+    fn from(c: Appbarelement<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Appbarelement<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
 pub struct Groupheader<'ui, M: 'static>(pub(crate) El<'ui, M>);
 
 impl<'ui, M: 'static> Ui<'ui, M> {
@@ -14547,6 +16362,10 @@ impl<'ui, M: 'static> Groupheader<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14691,6 +16510,10 @@ impl<'ui, M: 'static> Navslot<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -14734,6 +16557,14 @@ impl<'ui, M: 'static> Navslot<'ui, M> {
         self
     }
     pub fn titleslot(self, v: TitleBarSlot) -> Self {
+        self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
+        self
+    }
+    pub fn settingsslot(self, v: SettingsSlot) -> Self {
+        self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
+        self
+    }
+    pub fn tipslot(self, v: TipSlot) -> Self {
         self.0.prop(sys::XTK_PROP_NAV_SLOT, Val::Enum(v as u32));
         self
     }
@@ -14787,6 +16618,10 @@ impl<'ui, M: 'static> Frame<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -14890,6 +16725,10 @@ impl<'ui, M: 'static> Fonticon<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -15049,6 +16888,10 @@ impl<'ui, M: 'static> Rectangle<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -15250,6 +17093,10 @@ impl<'ui, M: 'static> Ellipse<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -15438,6 +17285,10 @@ impl<'ui, M: 'static> Line<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -15646,6 +17497,10 @@ impl<'ui, M: 'static> Polyline<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -15842,6 +17697,10 @@ impl<'ui, M: 'static> Polygon<'ui, M> {
     }
     pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
         self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
         self
     }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
@@ -16043,6 +17902,10 @@ impl<'ui, M: 'static> Path<'ui, M> {
         self.0.push_context_menu(items);
         self
     }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
     pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
         for kid in kids {
             kid.attach(&self.0);
@@ -16198,6 +18061,748 @@ impl<'ui, M: 'static> From<Path<'ui, M>> for El<'ui, M> {
 }
 
 impl<'ui, M: 'static> Kids<'ui, M> for Path<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Segmented<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn segmented(&self) -> Segmented<'ui, M> {
+        let c = Segmented(self.el(sys::XTK_CTRL_SEGMENTED, &raw const sys::flux_ctrl_segmented));
+        c
+    }
+}
+
+impl<'ui, M: 'static> Segmented<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn sel(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTED_INDEX, Val::I32(v));
+        self
+    }
+    pub fn nitem(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_ITEM_COUNT, Val::I32(v));
+        self
+    }
+    pub fn dir(self, v: StackDirection) -> Self {
+        self.0.prop(sys::XTK_PROP_ORIENTATION, Val::Enum(v as u32));
+        self
+    }
+    pub fn mode(self, v: ListSelMode) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTION_MODE, Val::Enum(v as u32));
+        self
+    }
+    pub fn style(self, v: SegmentedStyle) -> Self {
+        self.0.prop(sys::XTK_PROP_SEGMENTED_STYLE, Val::Enum(v as u32));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn selranges(self, v: &[SelRange]) -> Self {
+        self.0.arena().set_selranges(self.0.id, sys::XTK_PROP_SELECTED_RANGES, v);
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_select(self, f: impl Fn(i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT, move |p| f(payload::i32_(p)));
+        self
+    }
+    pub fn on_selectranges(self, f: impl Fn(Vec<SelRange>, i32) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_SELECT_RANGES, move |p| {
+            let (a, b) = payload::ranges(p);
+            f(a, b)
+        });
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+    pub fn items<T: Into<Segment>>(self, items: impl IntoIterator<Item = T>) -> Self {
+        self.0.model(|_| Model::Segments(items.into_iter().map(Into::into).collect()));
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Segmented<'ui, M>> for El<'ui, M> {
+    fn from(c: Segmented<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Segmented<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Segitem<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn segitem(&self, text: impl AsRef<str>) -> Segitem<'ui, M> {
+        let c = Segitem(self.el(sys::XTK_CTRL_SEGITEM, &raw const sys::flux_ctrl_segitem));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Segitem<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn selected(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_SELECTED, Val::Bool(v));
+        self
+    }
+    pub fn expanded(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn checked(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CHECKED, Val::Bool(v));
+        self
+    }
+    pub fn menukind(self, v: MenuItemKind) -> Self {
+        self.0.prop(sys::XTK_PROP_MENU_ITEM_KIND, Val::Enum(v as u32));
+        self
+    }
+    pub fn groupname(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_GROUP_NAME, v.as_ref());
+        self
+    }
+    pub fn accel(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACCELERATOR_TEXT, v.as_ref());
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Segitem<'ui, M>> for El<'ui, M> {
+    fn from(c: Segitem<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Segitem<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Settingscard<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn settingscard(&self, text: impl AsRef<str>) -> Settingscard<'ui, M> {
+        let c = Settingscard(self.el(sys::XTK_CTRL_SETTINGSCARD, &raw const sys::flux_ctrl_settingscard));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Settingscard<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn clickable(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_CLICK_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn actionicon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACTION_ICON, v.as_ref());
+        self
+    }
+    pub fn actiontip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ACTION_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn actionvisible(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ACTION_VISIBLE, Val::Bool(v));
+        self
+    }
+    pub fn align(self, v: SettingsAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_CONTENT_ALIGN, Val::Enum(v as u32));
+        self
+    }
+    pub fn wrapwidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn noiconwidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_NO_ICON_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_invoke(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_INVOKE, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Settingscard<'ui, M>> for El<'ui, M> {
+    fn from(c: Settingscard<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Settingscard<'ui, M> {
+    fn attach(self, parent: &El<'ui, M>) {
+        parent.kid(self.0.id);
+    }
+}
+
+pub struct Settingsexpander<'ui, M: 'static>(pub(crate) El<'ui, M>);
+
+impl<'ui, M: 'static> Ui<'ui, M> {
+    pub fn settingsexpander(&self, text: impl AsRef<str>) -> Settingsexpander<'ui, M> {
+        let c = Settingsexpander(self.el(sys::XTK_CTRL_SETTINGSEXPANDER, &raw const sys::flux_ctrl_settingsexpander));
+        c.0.text(sys::XTK_PROP_TEXT, text.as_ref());
+        c
+    }
+}
+
+impl<'ui, M: 'static> Settingsexpander<'ui, M> {
+    pub fn key(self, key: impl Hash) -> Self {
+        self.0.key(crate::ui::hash(key));
+        self
+    }
+    pub fn focus(self, token: impl Hash) -> Self {
+        self.0.focus(crate::ui::hash(token));
+        self
+    }
+    pub fn child(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn children(self, kids: impl Kids<'ui, M>) -> Self {
+        kids.attach(&self.0);
+        self
+    }
+    pub fn context_menu<K: Kids<'ui, M>>(self, items: K) -> Self {
+        self.0.push_context_menu(items);
+        self
+    }
+    pub fn popup(self, popup: impl Kids<'ui, M>) -> Self {
+        popup.attach(&self.0);
+        self
+    }
+    pub fn extend<K: Kids<'ui, M>>(self, kids: impl IntoIterator<Item = K>) -> Self {
+        for kid in kids {
+            kid.attach(&self.0);
+        }
+        self
+    }
+    pub fn w(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WIDTH, Val::F32(v.f32()));
+        self
+    }
+    pub fn h(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_HEIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn grow(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_GROW, Val::F32(v.f32()));
+        self
+    }
+    pub fn alignself(self, v: FlexAlign) -> Self {
+        self.0.prop(sys::XTK_PROP_ALIGN_SELF, Val::Enum(v as u32));
+        self
+    }
+    pub fn ml(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mt(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self
+    }
+    pub fn mr(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn mb(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn tip(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_TOOLTIP, v.as_ref());
+        self
+    }
+    pub fn lang(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_LANG, v.as_ref());
+        self
+    }
+    pub fn icon(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_ICON, v.as_ref());
+        self
+    }
+    pub fn description(self, v: impl AsRef<str>) -> Self {
+        self.0.text(sys::XTK_PROP_DESCRIPTION, v.as_ref());
+        self
+    }
+    pub fn enabled(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_ENABLED, Val::Bool(v));
+        self
+    }
+    pub fn expanded(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_EXPANDED, Val::Bool(v));
+        self
+    }
+    pub fn wrapwidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn noiconwidth(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_WRAP_NO_ICON_THRESHOLD, Val::F32(v.f32()));
+        self
+    }
+    pub fn tabstop(self, v: bool) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_STOP, Val::Bool(v));
+        self
+    }
+    pub fn tabindex(self, v: i32) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_INDEX, Val::I32(v));
+        self
+    }
+    pub fn tabnav(self, v: TabNav) -> Self {
+        self.0.prop(sys::XTK_PROP_TAB_NAV, Val::Enum(v as u32));
+        self
+    }
+    pub fn m(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn mx(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(v.f32()));
+        self
+    }
+    pub fn my(self, v: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(v.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(v.f32()));
+        self
+    }
+    pub fn margin(self, l: impl Num, t: impl Num, r: impl Num, b: impl Num) -> Self {
+        self.0.prop(sys::XTK_PROP_MARGIN_LEFT, Val::F32(l.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_TOP, Val::F32(t.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_RIGHT, Val::F32(r.f32()));
+        self.0.prop(sys::XTK_PROP_MARGIN_BOTTOM, Val::F32(b.f32()));
+        self
+    }
+    pub fn a11y(self, a11y: A11y) -> Self {
+        self.0.a11y(a11y);
+        self
+    }
+    pub fn on_toggle(self, f: impl Fn(bool) -> M + 'static) -> Self {
+        self.0.on(sys::XTK_EVENT_TOGGLE, move |p| f(payload::bool_(p)));
+        self
+    }
+    pub fn on_expanding(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_EXPANDING, msg);
+        self
+    }
+    pub fn on_collapsed(self, msg: M) -> Self
+    where
+        M: Clone,
+    {
+        self.0.on_value(sys::XTK_EVENT_COLLAPSED, msg);
+        self
+    }
+    pub fn on_keydown(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_DOWN, f);
+        self
+    }
+    pub fn on_keyup(self, f: impl Fn(KeyEvent) -> Option<M> + 'static) -> Self {
+        self.0.on_key(sys::XTK_EVENT_KEY_UP, f);
+        self
+    }
+}
+
+impl<'ui, M: 'static> From<Settingsexpander<'ui, M>> for El<'ui, M> {
+    fn from(c: Settingsexpander<'ui, M>) -> Self {
+        c.0
+    }
+}
+
+impl<'ui, M: 'static> Kids<'ui, M> for Settingsexpander<'ui, M> {
     fn attach(self, parent: &El<'ui, M>) {
         parent.kid(self.0.id);
     }

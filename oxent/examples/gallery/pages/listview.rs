@@ -181,6 +181,11 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                     .names(CONTACT_NAMES.iter())
                     .items(0, contact_row),
             ),
+            common::example(
+                ui,
+                "Multi-select without check boxes (NoMultiCheckBox).",
+                ui.list().h(160).itemh(36).mode(ListSelMode::Multiple).multicheck(false).items(6, list_row),
+            ),
         ))
         .into()
 }

@@ -1,21 +1,27 @@
 use crate::common;
-use oxent::{A11y, ButtonStyle, El, FlexAlign, FlexWrap, Ui};
+use oxent::{A11y, ButtonStyle, ClickMode, El, FlexAlign, FlexWrap, Ui};
 
 #[derive(Default)]
 pub struct State {
     clicks: i32,
+    presses: i32,
+    hovers: i32,
     disabled: bool,
 }
 
 #[derive(Clone)]
 pub enum Msg {
     Click,
+    Press,
+    Hover,
     Disable(bool),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Click => s.clicks += 1,
+        Msg::Press => s.presses += 1,
+        Msg::Hover => s.hovers += 1,
         Msg::Disable(v) => s.disabled = v,
     }
 }
@@ -67,6 +73,14 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         ui.iconbutton().icon("Mail").a11y(A11y::new().name("Mail")),
                     )),
                 ),
+            ),
+            common::example(
+                ui,
+                "ClickMode Press / Hover.",
+                common::demo(ui, (
+                    ui.button("Press mode").clickmode(ClickMode::Press).on_invoke(Msg::Press),
+                    ui.button("Hover mode").clickmode(ClickMode::Hover).on_invoke(Msg::Hover),
+                ), &format!("Press: {} | Hover: {}", s.presses, s.hovers)),
             ),
         ))
         .into()

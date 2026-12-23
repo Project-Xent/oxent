@@ -32,6 +32,9 @@ struct Gallery {
 impl Gallery {
     fn go(&mut self, page: Page) {
         if page != self.page {
+            if self.page == Page::Textbox {
+                pages::textbox::leave(&mut self.pages.textbox);
+            }
             self.prev = self.page;
             self.page = page;
         }

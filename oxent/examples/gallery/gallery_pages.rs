@@ -33,6 +33,7 @@ pub enum Page {
     Looping,
     CatLayout,
     Expander,
+    SettingsControls,
     SplitView,
     Pager,
     ScrollBar,
@@ -49,6 +50,7 @@ pub enum Page {
     CatNavigation,
     Breadcrumb,
     NavigationView,
+    Segmented,
     SelectorBar,
     Tabview,
     CatStatus,
@@ -76,7 +78,7 @@ pub struct Entry {
     pub blurb: &'static str,
 }
 
-pub const ENTRIES: [Entry; 63] = [
+pub const ENTRIES: [Entry; 65] = [
     Entry { page: Page::Home, kind: NavKind::Item, icon: Some("Home"), label: Some("Home"), blurb: "" },
     Entry { page: Page::Sep, kind: NavKind::Separator, icon: None, label: None, blurb: "" },
     Entry {
@@ -128,9 +130,16 @@ pub const ENTRIES: [Entry; 63] = [
         kind: NavKind::Item,
         icon: Some("PreviewLink"),
         label: Some("Layout & scrolling"),
-        blurb: "Expander, SplitView, PagerControl, and ScrollBar.",
+        blurb: "Expander, SettingsCard, SplitView, PagerControl, and ScrollBar.",
     },
     Entry { page: Page::Expander, kind: NavKind::Child, icon: None, label: Some("Expander"), blurb: "" },
+    Entry {
+        page: Page::SettingsControls,
+        kind: NavKind::Child,
+        icon: None,
+        label: Some("SettingsCard & Expander"),
+        blurb: "",
+    },
     Entry { page: Page::SplitView, kind: NavKind::Child, icon: None, label: Some("SplitView"), blurb: "" },
     Entry { page: Page::Pager, kind: NavKind::Child, icon: None, label: Some("PagerControl"), blurb: "" },
     Entry { page: Page::ScrollBar, kind: NavKind::Child, icon: None, label: Some("ScrollBar"), blurb: "" },
@@ -161,10 +170,11 @@ pub const ENTRIES: [Entry; 63] = [
         kind: NavKind::Item,
         icon: Some("GlobalNavButton"),
         label: Some("Navigation"),
-        blurb: "BreadcrumbBar, NavigationView, SelectorBar, and TabView.",
+        blurb: "BreadcrumbBar, NavigationView, Segmented, SelectorBar, and TabView.",
     },
     Entry { page: Page::Breadcrumb, kind: NavKind::Child, icon: None, label: Some("BreadcrumbBar"), blurb: "" },
     Entry { page: Page::NavigationView, kind: NavKind::Child, icon: None, label: Some("NavigationView"), blurb: "" },
+    Entry { page: Page::Segmented, kind: NavKind::Child, icon: None, label: Some("Segmented"), blurb: "" },
     Entry { page: Page::SelectorBar, kind: NavKind::Child, icon: None, label: Some("SelectorBar"), blurb: "" },
     Entry { page: Page::Tabview, kind: NavKind::Child, icon: None, label: Some("TabView"), blurb: "" },
     Entry {
@@ -202,7 +212,7 @@ pub const ENTRIES: [Entry; 63] = [
     Entry { page: Page::Settings, kind: NavKind::Footer, icon: Some("Settings"), label: Some("Settings"), blurb: "" },
 ];
 
-pub const ALIASES: [(Page, &str); 8] = [
+pub const ALIASES: [(Page, &str); 9] = [
     (Page::Textbox, "PasswordBox"),
     (Page::Progress, "ProgressBar"),
     (Page::Progress, "ProgressRing"),
@@ -211,4 +221,5 @@ pub const ALIASES: [(Page, &str); 8] = [
     (Page::Menus, "MenuBar"),
     (Page::Menus, "MenuFlyout"),
     (Page::PullRefresh, "RefreshContainer"),
+    (Page::SettingsControls, "SettingsExpander"),
 ];

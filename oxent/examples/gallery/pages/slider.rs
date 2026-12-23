@@ -8,11 +8,24 @@ pub struct State {
     vert: f32,
     lo: f32,
     hi: f32,
+    reversed: f32,
+    drags: i32,
+    dragging: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { basic: 50.0, step: 800.0, tick: 40.0, vert: 40.0, lo: 30.0, hi: 70.0 }
+        State {
+            basic: 50.0,
+            step: 800.0,
+            tick: 40.0,
+            vert: 40.0,
+            lo: 30.0,
+            hi: 70.0,
+            reversed: 30.0,
+            drags: 0,
+            dragging: false,
+        }
     }
 }
 
@@ -23,6 +36,8 @@ pub enum Msg {
     Tick(f32),
     Vert(f32),
     Range(f32, f32),
+    Reversed(f32),
+    Drag(bool),
 }
 
 pub fn update(s: &mut State, msg: Msg) {
@@ -34,6 +49,11 @@ pub fn update(s: &mut State, msg: Msg) {
         Msg::Range(lo, hi) => {
             s.lo = lo;
             s.hi = hi;
+        }
+        Msg::Reversed(v) => s.reversed = v,
+        Msg::Drag(on) => {
+            s.dragging = on;
+            s.drags += i32::from(!on);
         }
     }
 }
@@ -112,8 +132,31 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         .rangeend(s.hi)
                         .tick(10)
                         .tickplace(TickPlacement::Outside)
-                        .on_range(Msg::Range),
-                    &format!("{:.0} - {:.0}", s.lo, s.hi),
+                        .on_range(Msg::Range)
+                        .on_thumbstart(|_| Msg::Drag(true))
+                        .on_thumbend(|_| Msg::Drag(false)),
+                    &format!(
+                        "{:.0} - {:.0} | drags: {}{}",
+                        s.lo,
+                        s.hi,
+                        s.drags,
+                        if s.dragging { " (dragging)" } else { "" },
+                    ),
+                ),
+            ),
+            common::example(
+                ui,
+                "A reversed Slider with a Header and no thumb tooltip.",
+                common::demo(
+                    ui,
+                    ui.slider()
+                        .w(300)
+                        .value(s.reversed)
+                        .reversed(true)
+                        .thumbtip(false)
+                        .header("Volume")
+                        .on_change(Msg::Reversed),
+                    &format!("{:.0}", s.reversed),
                 ),
             ),
         ))

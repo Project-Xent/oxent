@@ -49,6 +49,8 @@ pages! {
     rating => Rating,
     slider => Slider,
     toggle => Toggle,
+    segmented => Segmented,
+    settings_controls => SettingsControls,
     flipview => Flipview,
     gridview => Gridview,
     items_view => ItemsView,

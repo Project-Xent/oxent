@@ -12,13 +12,15 @@ const FONTS: [&str; 28] = [
 pub struct State {
     color: i32,
     font: i32,
+    drop_font: i32,
     edit: i32,
     submitted: String,
+    open: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { color: -1, font: -1, edit: -1, submitted: String::new() }
+        State { color: -1, font: -1, drop_font: -1, edit: -1, submitted: String::new(), open: false }
     }
 }
 
@@ -26,6 +28,9 @@ impl Default for State {
 pub enum Msg {
     Color(i32),
     Font(i32),
+    DropFont(i32),
+    Open(bool),
+    ToggleOpen,
     Edit(i32),
     Submit(String),
 }
@@ -34,6 +39,9 @@ pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Color(i) => s.color = i,
         Msg::Font(i) => s.font = i,
+        Msg::DropFont(i) => s.drop_font = i,
+        Msg::Open(v) => s.open = v,
+        Msg::ToggleOpen => s.open = !s.open,
         Msg::Edit(i) => s.edit = i,
         Msg::Submit(t) => s.submitted = t,
     }
@@ -51,6 +59,7 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
     } else {
         "Nothing submitted yet".to_owned()
     };
+    let drop_font = usize::try_from(s.drop_font).map_or("none", |i| FONTS[i]);
     ui.column()
         .gap(20)
         .items(FlexAlign::Stretch)
@@ -61,7 +70,7 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                 "A ComboBox with items defined inline.",
                 common::demo(
                     ui,
-                    ui.combo("Pick a color").items(COLORS).sel(s.color).on_select(Msg::Color),
+                    ui.combo("Pick a color").items(COLORS).sel(s.color).textsearch(false).on_select(Msg::Color),
                     &picked(&COLORS, s.color),
                 ),
             ),
@@ -86,6 +95,24 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                         .on_select(Msg::Edit)
                         .on_submit(Msg::Submit),
                     &edit_out,
+                ),
+            ),
+            common::example(
+                ui,
+                "A ComboBox with a controlled drop-down and a short max height.",
+                common::demo(
+                    ui,
+                    (
+                        ui.combo("Controlled drop-down")
+                            .items(FONTS)
+                            .sel(s.drop_font)
+                            .maxdropdownh(200)
+                            .open(s.open)
+                            .on_select(Msg::DropFont)
+                            .on_open(Msg::Open),
+                        ui.button("Toggle drop-down").on_invoke(Msg::ToggleOpen),
+                    ),
+                    &format!("Selected: {drop_font} | Open: {}", s.open),
                 ),
             ),
         ))

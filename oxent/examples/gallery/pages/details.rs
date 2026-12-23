@@ -1,5 +1,5 @@
 use crate::common;
-use oxent::{El, FlexAlign, SortDirection, Ui};
+use oxent::{El, FlexAlign, FlexWrap, MenuItemKind, SortDirection, TextAlign, Ui};
 
 const COLS: usize = 4;
 const CELL_PAD: f32 = 8.0;
@@ -31,13 +31,23 @@ pub struct State {
     order: [usize; COLS],
     widths: [f32; COLS],
     scroll_x: f32,
-    ctx_act: i32,
-    ctx_row: i32,
+    ctx_act: &'static str,
+    ctx_name: &'static str,
+    hidden: [bool; COLS],
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { sort: 0, desc: false, order: [0, 1, 2, 3], widths: [340.0, 280.0, 240.0, 200.0], scroll_x: 0.0, ctx_act: -1, ctx_row: -1 }
+        State {
+            sort: 0,
+            desc: false,
+            order: [0, 1, 2, 3],
+            widths: [340.0, 280.0, 240.0, 200.0],
+            scroll_x: 0.0,
+            ctx_act: "",
+            ctx_name: "",
+            hidden: [false; COLS],
+        }
     }
 }
 
@@ -48,12 +58,26 @@ pub enum Msg {
     Fit(usize),
     Reorder(usize, i32),
     Scroll(f32),
-    Ctx(i32, usize),
+    Ctx(&'static str, &'static str),
+    ToggleCol(usize),
+    FitAll,
 }
 
 fn fit_width(col: usize) -> f32 {
     let longest = DATA.iter().map(|r| r.cells[col].len()).chain([HEADERS[col].len()]).max().unwrap_or(0);
     longest as f32 * 7.0 + 36.0 + 12.0
+}
+
+fn visible(s: &State) -> impl Iterator<Item = usize> {
+    s.order.into_iter().filter(|c| !s.hidden[*c])
+}
+
+fn reorder(s: &mut State, col: usize, to: i32) {
+    let Some(target) = usize::try_from(to).ok().and_then(|to| visible(s).nth(to)) else { return };
+    let at = s.order.iter().position(|c| *c == target).unwrap_or(0);
+    let mut order: Vec<usize> = s.order.iter().copied().filter(|c| *c != col).collect();
+    order.insert(at, col);
+    s.order.copy_from_slice(&order);
 }
 
 pub fn update(s: &mut State, msg: Msg) {
@@ -64,20 +88,19 @@ pub fn update(s: &mut State, msg: Msg) {
         }
         Msg::Resize(col, w) => s.widths[col] = w,
         Msg::Fit(col) => s.widths[col] = fit_width(col),
-        Msg::Reorder(col, to) => {
-            let Some(from) = s.order.iter().position(|c| *c == col) else { return };
-            if to < 0 || to as usize >= COLS {
-                return;
-            }
-            let mut order: Vec<usize> = s.order.iter().copied().filter(|c| *c != col).collect();
-            order.insert(to as usize, col);
-            let _ = from;
-            s.order.copy_from_slice(&order);
-        }
+        Msg::Reorder(col, to) => reorder(s, col, to),
         Msg::Scroll(x) => s.scroll_x = x,
-        Msg::Ctx(act, row) => {
+        Msg::Ctx(act, name) => {
             s.ctx_act = act;
-            s.ctx_row = row as i32;
+            s.ctx_name = name;
+        }
+        Msg::ToggleCol(col) => s.hidden[col] = !s.hidden[col],
+        Msg::FitAll => {
+            for col in 0..COLS {
+                if !s.hidden[col] {
+                    s.widths[col] = fit_width(col);
+                }
+            }
         }
     }
 }
@@ -91,6 +114,28 @@ fn sorted_rows(s: &State) -> Vec<usize> {
     rows
 }
 
+fn align(col: usize) -> TextAlign {
+    if col == 3 { TextAlign::Right } else { TextAlign::Left }
+}
+
+fn column_menu<'ui>(ui: &Ui<'ui, Msg>, s: &State) -> impl oxent::Kids<'ui, Msg> {
+    let toggles = [1, 2, 3].map(|col| {
+        ui.menuitem(HEADERS[col]).menukind(MenuItemKind::Toggle).checked(!s.hidden[col]).on_invoke(Msg::ToggleCol(col))
+    });
+    (toggles, ui.menusep(), ui.menuitem("Size all columns to fit").icon("AutoEnhanceOn").on_invoke(Msg::FitAll))
+}
+
+fn toolbar<'ui>(ui: &Ui<'ui, Msg>, s: &State) -> El<'ui, Msg> {
+    let boxes =
+        [1, 2, 3].map(|col| ui.checkbox(HEADERS[col]).checked(!s.hidden[col]).on_change(move |_| Msg::ToggleCol(col)));
+    ui.row()
+        .gap(12)
+        .items(FlexAlign::Center)
+        .wrap(FlexWrap::Wrap)
+        .children((boxes, ui.button("Size all to fit").on_invoke(Msg::FitAll)))
+        .into()
+}
+
 fn column<'ui>(ui: &Ui<'ui, Msg>, s: &State, col: usize) -> El<'ui, Msg> {
     let dir = if s.sort != col {
         SortDirection::None
@@ -101,6 +146,9 @@ fn column<'ui>(ui: &Ui<'ui, Msg>, s: &State, col: usize) -> El<'ui, Msg> {
     };
     ui.colitem(HEADERS[col])
         .w(s.widths[col])
+        .minw(80)
+        .maxw(480)
+        .textalign(align(col))
         .sort(dir)
         .on_invoke(Msg::Sort(col))
         .on_resize(move |w| Msg::Resize(col, w))
@@ -111,13 +159,13 @@ fn column<'ui>(ui: &Ui<'ui, Msg>, s: &State, col: usize) -> El<'ui, Msg> {
 
 fn details_row<'ui>(ui: &Ui<'ui, Msg>, s: &State, rows: &[usize], index: usize) -> El<'ui, Msg> {
     let row_idx = rows[index];
-    let cells: Vec<El<'ui, Msg>> = s
-        .order
-        .iter()
-        .map(|&col| {
+    let name = DATA[row_idx].cells[0];
+    let cells: Vec<El<'ui, Msg>> = visible(s)
+        .map(|col| {
             ui.text(DATA[row_idx].cells[col])
-                .w(s.widths[col] - CELL_PAD)
-                .ml(CELL_PAD)
+                .w(s.widths[col] - 2.0 * CELL_PAD)
+                .mx(CELL_PAD)
+                .textalign(align(col))
                 .fontsize(if col > 0 { 12 } else { 14 })
                 .textwrap(false)
                 .trim(oxent::TextTrim::Char)
@@ -128,19 +176,19 @@ fn details_row<'ui>(ui: &Ui<'ui, Msg>, s: &State, rows: &[usize], index: usize) 
         .items(FlexAlign::Center)
         .children(cells)
         .context_menu((
-            ui.menuitem("Open item").icon("OpenInNewWindow").on_invoke(Msg::Ctx(0, row_idx)),
-            ui.menuitem("Copy name").icon("Copy").on_invoke(Msg::Ctx(1, row_idx)),
+            ui.menuitem("Open item").icon("OpenInNewWindow").on_invoke(Msg::Ctx("Open", name)),
+            ui.menuitem("Copy name").icon("Copy").on_invoke(Msg::Ctx("Copy", name)),
             ui.menusep(),
-            ui.menuitem("Properties").icon("Info").on_invoke(Msg::Ctx(2, row_idx)),
+            ui.menuitem("Properties").icon("Info").on_invoke(Msg::Ctx("Properties", name)),
         ))
         .into()
 }
 
 pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
     let rows = sorted_rows(s);
-    let heads: Vec<El<'ui, Msg>> = s.order.iter().map(|&col| column(ui, s, col)).collect();
-    let total_w: f32 = s.widths.iter().sum();
-    let header = ui.colheader().x(s.scroll_x).on_scroll(|p| Msg::Scroll(p.x)).ml(16).mr(12).children(heads);
+    let heads: Vec<El<'ui, Msg>> = visible(s).map(|col| column(ui, s, col)).collect();
+    let total_w: f32 = visible(s).map(|col| s.widths[col]).sum();
+    let header = ui.colheader().x(s.scroll_x).on_scroll(|p| Msg::Scroll(p.x)).ml(16).mr(12).context_menu(column_menu(ui, s)).children(heads);
     let count = rows.len();
     let list = ui
         .list()
@@ -151,20 +199,27 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
         .y(f32::NAN)
         .on_scroll(|p| Msg::Scroll(p.x))
         .items(count, move |ui, i| details_row(ui, s, &rows, i));
-    let table = ui.card().items(FlexAlign::Stretch).context_menu((
-        ui.menuitem("Reset sort").icon("Sort").on_invoke(Msg::Sort(0)),
-        ui.menuitem("Fit first column").icon("AutoEnhanceOn").on_invoke(Msg::Fit(0)),
-    )).child(ui.column().items(FlexAlign::Stretch).children((header, list)));
-    let act = match s.ctx_act {
-        0 => Some("Open item"),
-        1 => Some("Copy name"),
-        2 => Some("Properties"),
-        _ => None,
+    let status = if s.ctx_act.is_empty() {
+        format!(
+            "Scroll X: {:.0} px | Right-click header to toggle columns, Tab to splitter or Alt+Left/Right to reorder",
+            s.scroll_x
+        )
+    } else {
+        format!("Scroll X: {:.0} px | Context menu: {} \"{}\"", s.scroll_x, s.ctx_act, s.ctx_name)
     };
-    let status = match (act, usize::try_from(s.ctx_row)) {
-        (Some(a), Ok(r)) if r < DATA.len() => format!("Scroll X: {:.0} px | Context menu: {a} \"{}\"", s.scroll_x, DATA[r].cells[0]),
-        _ => format!("Scroll X: {:.0} px | Right-click any row for ContextFlyout", s.scroll_x),
-    };
+    let table = ui
+        .column()
+        .gap(8)
+        .items(FlexAlign::Stretch)
+        .context_menu((
+            ui.menuitem("Reset sort").icon("Sort").on_invoke(Msg::Sort(0)),
+            ui.menuitem("Size all to fit").icon("AutoEnhanceOn").on_invoke(Msg::FitAll),
+        ))
+        .children((
+            toolbar(ui, s),
+            ui.column().items(FlexAlign::Stretch).children((header, list)),
+            ui.text(status).fontsize(12),
+        ));
     ui.column()
         .gap(20)
         .items(FlexAlign::Stretch)
@@ -172,8 +227,8 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
             common::header(ui, "Details header", "File Explorer's column header over a virtualized list, horizontally synced."),
             common::example(
                 ui,
-                "Click a header to sort, drag/Shift+wheel to scroll header & list together, right-click any row.",
-                ui.column().gap(8).items(FlexAlign::Stretch).children((table, ui.text(status).fontsize(12))),
+                "Click to sort, drag/double-click/keyboard splitter to resize, drag or Alt+Left/Right to reorder.",
+                table,
             ),
         ))
         .into()

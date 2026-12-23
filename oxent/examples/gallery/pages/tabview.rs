@@ -1,5 +1,5 @@
 use crate::common;
-use oxent::{El, FlexAlign, FontWeight, Ui};
+use oxent::{El, FlexAlign, FontWeight, TabCloseOverlay, TabPage, TabWidthMode, Ui};
 
 const MAX_TABS: usize = 8;
 
@@ -120,6 +120,22 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                     .on_move(Msg::Move)
                     .on_invoke(Msg::Add)
                     .child(content),
+            ),
+            common::example(
+                ui,
+                "Compact width mode, OnHover close buttons, non-closable first tab, reorder disabled.",
+                ui.tabs()
+                    .h(160)
+                    .items([
+                        TabPage::new("Pinned").icon("Pin").closable(false),
+                        TabPage::new("Alpha").icon("Document"),
+                        TabPage::new("Beta").icon("Document"),
+                    ])
+                    .sel(0)
+                    .widthmode(TabWidthMode::Compact)
+                    .closeoverlay(TabCloseOverlay::OnHover)
+                    .reorder(false)
+                    .child(ui.column().p(12).child(ui.text("Compact + OnHover close + Pinned tab"))),
             ),
         ))
         .into()

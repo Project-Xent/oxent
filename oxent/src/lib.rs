@@ -96,6 +96,7 @@ pub struct TreeNode {
     pub expanded: bool,
     pub disabled: bool,
     pub checked: bool,
+    pub unrealized: bool,
     pub children: Vec<TreeNode>,
 }
 
@@ -114,10 +115,167 @@ impl TreeNode {
         self
     }
 
+    pub fn unrealized(mut self, v: bool) -> Self {
+        self.unrealized = v;
+        self
+    }
+
     pub fn children(mut self, kids: Vec<TreeNode>) -> Self {
         self.children = kids;
         self
     }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TabPage {
+    pub icon: Option<String>,
+    pub label: String,
+    pub closable: bool,
+}
+
+impl TabPage {
+    pub fn new(label: impl Into<String>) -> Self {
+        TabPage { icon: None, label: label.into(), closable: true }
+    }
+
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    pub fn closable(mut self, v: bool) -> Self {
+        self.closable = v;
+        self
+    }
+}
+
+impl<I: Into<String>, L: Into<String>> From<(Option<I>, L)> for TabPage {
+    fn from((icon, label): (Option<I>, L)) -> Self {
+        TabPage { icon: icon.map(Into::into), label: label.into(), closable: true }
+    }
+}
+
+impl<I: Clone + Into<String>, L: Clone + Into<String>> From<&(Option<I>, L)> for TabPage {
+    fn from(tab: &(Option<I>, L)) -> Self {
+        tab.clone().into()
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Segment {
+    pub text: Option<String>,
+    pub icon: Option<String>,
+    pub tip: Option<String>,
+    pub disabled: bool,
+}
+
+impl Segment {
+    pub fn new(text: impl Into<String>) -> Self {
+        Segment { text: Some(text.into()), ..Default::default() }
+    }
+
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    pub fn tip(mut self, tip: impl Into<String>) -> Self {
+        self.tip = Some(tip.into());
+        self
+    }
+
+    pub fn disabled(mut self, v: bool) -> Self {
+        self.disabled = v;
+        self
+    }
+}
+
+impl From<&str> for Segment {
+    fn from(text: &str) -> Self {
+        Segment::new(text)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct NavBadge {
+    pub mode: BadgeMode,
+    pub value: i32,
+    pub icon: Option<String>,
+}
+
+impl NavBadge {
+    pub fn dot() -> Self {
+        NavBadge { mode: BadgeMode::Dot, value: 0, icon: None }
+    }
+
+    pub fn number(value: i32) -> Self {
+        NavBadge { mode: BadgeMode::Number, value, icon: None }
+    }
+
+    pub fn icon(icon: impl Into<String>) -> Self {
+        NavBadge { mode: BadgeMode::Icon, value: 0, icon: Some(icon.into()) }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct NavItem {
+    pub kind: NavKind,
+    pub icon: Option<String>,
+    pub label: Option<String>,
+    pub expanded: bool,
+    pub unrealized: bool,
+    pub badge: Option<NavBadge>,
+}
+
+impl NavItem {
+    pub fn new(kind: NavKind, label: impl Into<String>) -> Self {
+        NavItem { kind, icon: None, label: Some(label.into()), expanded: false, unrealized: false, badge: None }
+    }
+
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    pub fn expanded(mut self, v: bool) -> Self {
+        self.expanded = v;
+        self
+    }
+
+    pub fn unrealized(mut self, v: bool) -> Self {
+        self.unrealized = v;
+        self
+    }
+
+    pub fn badge(mut self, badge: NavBadge) -> Self {
+        self.badge = Some(badge);
+        self
+    }
+}
+
+impl<I: Into<String>, L: Into<String>> From<(NavKind, Option<I>, Option<L>)> for NavItem {
+    fn from((kind, icon, label): (NavKind, Option<I>, Option<L>)) -> Self {
+        NavItem {
+            kind,
+            icon: icon.map(Into::into),
+            label: label.map(Into::into),
+            expanded: false,
+            unrealized: false,
+            badge: None,
+        }
+    }
+}
+
+impl<I: Clone + Into<String>, L: Clone + Into<String>> From<&(NavKind, Option<I>, Option<L>)> for NavItem {
+    fn from(item: &(NavKind, Option<I>, Option<L>)) -> Self {
+        item.clone().into()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Density<'a> {
+    pub date: i32,
+    pub colors: &'a [u32],
 }
 
 pub type Key = KeyCode;
@@ -170,17 +328,15 @@ impl KeyEvent {
 
 impl Value {
     fn reset(&self, id: u32, ty: u32) -> Value {
+        let v = unsafe { sys::xtk_prop_default(ty, id, ffi::value(self).kind) }.u;
         match self {
-            Value::F32(_) if id == sys::XTK_PROP_WIDTH || id == sys::XTK_PROP_HEIGHT => Value::F32(f32::NAN),
-            Value::Bool(_) if id == sys::XTK_PROP_TAB_STOP => Value::Bool(unsafe { sys::xtk_catalog_tabstop(ty) }),
-            Value::Bool(_) => Value::Bool(id == sys::XTK_PROP_ENABLED),
-            Value::I32(_) if id == sys::XTK_PROP_TAB_INDEX => Value::I32(i32::MAX),
-            Value::I32(_) => Value::I32(0),
-            Value::F32(_) => Value::F32(0.0),
+            Value::Bool(_) => Value::Bool(unsafe { v.b }),
+            Value::I32(_) => Value::I32(unsafe { v.i32_ }),
+            Value::F32(_) => Value::F32(unsafe { v.f32_ }),
             Value::F64(_) => Value::F64(0.0),
-            Value::Enum(_) => Value::Enum(0),
+            Value::Enum(_) => Value::Enum(unsafe { v.u32_ }),
             Value::Color(_) => Value::Color(0),
-            Value::Str(_) => Value::Str(String::new()),
+            Value::Str(_) => Value::Str(ffi::text(unsafe { v.string })),
             Value::Resource(_) => Value::Resource(0),
             Value::Bytes(_) => Value::Bytes(Vec::new()),
         }

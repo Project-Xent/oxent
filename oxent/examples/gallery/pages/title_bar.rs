@@ -5,18 +5,21 @@ use oxent::{El, FlexAlign, TitleBarSlot, Ui};
 pub struct State {
     back: i32,
     pane: i32,
+    slots: bool,
 }
 
 #[derive(Clone)]
 pub enum Msg {
     Back,
     Pane,
+    Slots,
 }
 
 pub fn update(s: &mut State, msg: Msg) {
     match msg {
         Msg::Back => s.back += 1,
         Msg::Pane => s.pane += 1,
+        Msg::Slots => s.slots = !s.slots,
     }
 }
 
@@ -30,7 +33,7 @@ fn slots_demo<'ui>(ui: &Ui<'ui, Msg>, visible: bool) -> El<'ui, Msg> {
         ui.navslot()
             .key("content")
             .titleslot(TitleBarSlot::Content)
-            .child(ui.button("Remove slots").on_invoke(Msg::Pane)),
+            .child(ui.button("Remove slots").on_invoke(Msg::Slots)),
         ui.navslot().key("right-header").titleslot(TitleBarSlot::RightHeader).child(ui.text("Right header").fontsize(12)),
     ))
     .into()
@@ -63,8 +66,8 @@ pub fn view<'ui>(s: &'ui State, ui: &Ui<'ui, Msg>) -> El<'ui, Msg> {
                 ui,
                 "Content, left header, and right header",
                 ui.column().gap(8).items(FlexAlign::Stretch).children((
-                    ui.button("Toggle title bar slots").on_invoke(Msg::Pane),
-                    slots_demo(ui, s.pane & 1 != 0),
+                    ui.button("Toggle title bar slots").on_invoke(Msg::Slots),
+                    slots_demo(ui, s.slots),
                 )),
             ),
             common::example(
